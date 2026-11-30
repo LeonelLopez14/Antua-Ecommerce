@@ -1,4 +1,6 @@
 import { STORE_TIME_ZONE } from 'src/common/store-time';
+import type { MailAttachment } from '../mail.types';
+import { BRAND_LOGO_PNG_BASE64 } from './brand-logo.generated';
 
 /** Lo que devuelve cada plantilla: el MailService lo manda tal cual. */
 export interface RenderedMail {
@@ -6,7 +8,22 @@ export interface RenderedMail {
   /** Versión de texto plano: la leen los clientes que no muestran HTML (y los filtros de spam la valoran). */
   text: string;
   html: string;
+  /** Imágenes extra que el HTML usa con `cid:` (el logo lo agrega el MailService). */
+  attachments?: MailAttachment[];
 }
+
+/**
+ * Logo del encabezado. Viaja adjunto (inline, por CID): el correo no carga nada remoto, así que
+ * no hay seguimiento y se ve aunque el cliente bloquee imágenes externas. Lo genera
+ * `pnpm --filter antua-web assets:marca`.
+ */
+export const BRAND_LOGO_CID = 'logo@antua';
+export const BRAND_LOGO_ATTACHMENT: MailAttachment = {
+  cid: BRAND_LOGO_CID,
+  filename: 'antua.png',
+  contentType: 'image/png',
+  content: Buffer.from(BRAND_LOGO_PNG_BASE64, 'base64'),
+};
 
 /**
  * Escapa texto para meterlo en HTML. TODO dato que viene de un usuario (nombre, dirección,
@@ -110,7 +127,7 @@ export function layout({
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:560px;background:${COLORS.surface};color:${COLORS.text};border-radius:20px;font-family:Lato,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5">
 <tr><td style="padding:28px 28px 8px">
-<p class="brand" translate="no" style="margin:0;font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:bold;color:${COLORS.accent}">Antua</p>
+<p class="brand" translate="no" style="margin:0;font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:bold;color:${COLORS.accent}"><img src="cid:${BRAND_LOGO_CID}" width="40" height="40" alt="" style="vertical-align:middle;margin-right:10px;border:0">Antua</p>
 </td></tr>
 <tr><td style="padding:8px 28px 28px">
 <h1 style="margin:0 0 12px;font-family:'Playfair Display',Georgia,serif;font-size:24px;line-height:1.25">${escapeHtml(title)}</h1>

@@ -2,9 +2,14 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   MAIL_RETRY_DELAY_MS,
   MAIL_TRANSPORT,
+  type MailAttachment,
   type MailTransport,
 } from './mail.types';
-import type { RenderedMail } from './templates/layout';
+import {
+  BRAND_LOGO_ATTACHMENT,
+  BRAND_LOGO_CID,
+  type RenderedMail,
+} from './templates/layout';
 import {
   orderConfirmationMail,
   type OrderConfirmationData,
@@ -31,6 +36,20 @@ function errorCode(error: unknown): string {
     if (parts.length > 0) return parts.join(' ');
   }
   return error instanceof Error ? error.name : 'desconocido';
+}
+
+/**
+ * Las imágenes que el HTML del correo usa con `cid:`: el logo del encabezado (si la plantilla lo
+ * incluye) y las que agregue la plantilla (por ejemplo, las ilustraciones de los productos).
+ */
+function inlineImages(mail: RenderedMail): MailAttachment[] | undefined {
+  const images = [
+    ...(mail.html.includes(`cid:${BRAND_LOGO_CID}`)
+      ? [BRAND_LOGO_ATTACHMENT]
+      : []),
+    ...(mail.attachments ?? []),
+  ];
+  return images.length > 0 ? images : undefined;
 }
 
 @Injectable()
@@ -64,7 +83,11 @@ export class MailService {
     }
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        await this.transport.send({ to, ...mail });
+        await this.transport.send({
+          to,
+          ...mail,
+          attachments: inlineImages(mail),
+        });
         return true;
       } catch (error) {
         if (attempt === 2) {

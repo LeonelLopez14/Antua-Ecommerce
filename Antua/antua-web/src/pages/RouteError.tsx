@@ -2,6 +2,7 @@ import { CONTACT_EMAIL } from '../data/site'
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom'
 import { RotateCcw } from 'lucide-react'
 import { CookieFallback } from '../three/cookie/CookieFallback'
+import { Logo } from '../components/layout/Logo'
 import { Button } from '../components/ui/Button'
 import { usePageMeta } from '../hooks/usePageMeta'
 
@@ -22,6 +23,8 @@ export default function RouteError() {
 
   return (
     <main id="contenido" className="mx-auto flex min-h-svh max-w-xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
+      {/* Esta página se muestra sin el layout del sitio: el logo va acá (sin enlace: el router puede estar roto). */}
+      <Logo link={false} className="mb-10" />
       <CookieFallback className="size-32 opacity-80" />
       <h1 className="mt-6 font-display text-4xl font-bold">{notFound ? 'No encontramos esta página' : 'Se nos quemó una tanda'}</h1>
       <p className="mt-4 text-lg text-text-main/85 dark:text-dark-text-secondary">

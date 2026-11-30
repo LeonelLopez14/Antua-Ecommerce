@@ -24,13 +24,29 @@ export class SmtpMailTransport implements MailTransport {
     });
   }
 
-  async send({ to, subject, text, html }: MailMessage): Promise<void> {
+  async send({
+    to,
+    subject,
+    text,
+    html,
+    attachments,
+  }: MailMessage): Promise<void> {
     await this.transporter.sendMail({
       from: this.config.from,
       to,
       subject,
       text,
       html,
+      // Inline (cid): se muestran dentro del correo, no como archivos adjuntos.
+      attachments: attachments?.map(
+        ({ cid, filename, contentType, content }) => ({
+          cid,
+          filename,
+          contentType,
+          content,
+          contentDisposition: 'inline' as const,
+        }),
+      ),
     });
   }
 }

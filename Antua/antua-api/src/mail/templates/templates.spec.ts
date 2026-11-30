@@ -62,8 +62,12 @@ describe('plantillas de correo', () => {
       expect(text).toMatch(/Total: .*1\.150/);
       expect(html).toContain('https://antua.lan/pedido/42#t=abc123');
       expect(html).toContain('lang="es"');
-      // Sin imágenes remotas ni rastreadores.
-      expect(html).not.toMatch(/<img/i);
+      // Sin imágenes remotas ni rastreadores: toda imagen viaja adjunta (cid).
+      const sources = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)].map(
+        (m) => m[1],
+      );
+      expect(sources.length).toBeGreaterThan(0);
+      expect(sources.every((src) => src.startsWith('cid:'))).toBe(true);
     });
 
     it('escapa todo dato del cliente en el HTML', () => {

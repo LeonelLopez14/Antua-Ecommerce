@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Cookie, Mail, MapPin } from 'lucide-react'
+import { Mail, MapPin } from 'lucide-react'
+import { Logo } from './Logo'
 import { categoryHref, homeCategories } from '../../data/categories'
 import { infoPages } from '../../data/infoPages'
 import { NewsletterForm } from './NewsletterForm'
@@ -16,10 +17,9 @@ export function Footer() {
     <footer className="bg-footer text-surface dark:bg-dark-footer dark:text-dark-text-main [&_:focus-visible]:outline-surface dark:[&_:focus-visible]:outline-dark-accent-main">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="max-w-sm">
-          <p translate="no" className="flex items-center gap-2 font-display text-2xl font-bold">
-            <Cookie aria-hidden="true" className="size-7" />
-            Antua
-          </p>
+          {/* Sobre el fondo de marca, el logo va en un solo color (el del texto del footer). */}
+          <Logo variant="mono" />
+
           <p className="mt-4 text-surface/80 dark:text-dark-text-secondary">
             Hechas para darte un gustito. Galletas caseras, horneadas en tandas chicas.
           </p>

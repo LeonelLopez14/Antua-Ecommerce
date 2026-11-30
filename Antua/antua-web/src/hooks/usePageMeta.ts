@@ -4,6 +4,8 @@ import { useLocation } from 'react-router-dom'
 /** Descripción por defecto (la misma que trae index.html). */
 const DEFAULT_DESCRIPTION = 'Antua: galletas caseras, sin gluten, veganas y sin azúcar. Date un gustito.'
 const SITE_NAME = 'Antua'
+/** Imagen Open Graph con el logo, 1200 × 630 (la genera scripts/brand-assets.ts). */
+const OG_IMAGE = '/og-antua.png'
 
 /** Crea o actualiza un <meta> o <link> del <head>. */
 function upsert(selector: string, create: () => HTMLElement, set: (element: HTMLElement) => void): void {
@@ -53,5 +55,7 @@ export function usePageMeta(title: string | null, description?: string): void {
     meta('property', 'og:title', fullTitle)
     meta('property', 'og:description', text)
     meta('property', 'og:url', url)
+    // Open Graph pide una URL absoluta.
+    meta('property', 'og:image', `${window.location.origin}${OG_IMAGE}`)
   }, [title, description, pathname])
 }
