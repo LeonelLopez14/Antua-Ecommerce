@@ -107,7 +107,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Política de privacidad"
-      description="Qué datos personales recolecta Antojarte, para qué los usa y cómo podés ejercer tus derechos."
+      description="Qué datos personales recolecta Antua, para qué los usa y cómo podés ejercer tus derechos."
       draftNotice={
         <p>
           <strong>Borrador de práctica.</strong> Este texto es un ejemplo para un proyecto sin fines comerciales. No es asesoramiento legal ni un documento

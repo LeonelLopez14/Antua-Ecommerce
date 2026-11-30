@@ -17,7 +17,7 @@ const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
 const KEY_VALUE =
   /\b((?:[\w-]*(?:pass(?:word)?|token|secret|signature|api[-_]?key))["']?\s*[:=]\s*["']?)[^\s"'&,;}]+/gi;
 
-/** "ana.perez@antojarte.example" → "a***@antojarte.example": se ve el dominio, no la persona. */
+/** "ana.perez@antua.example" → "a***@antua.example": se ve el dominio, no la persona. */
 export function redactText(text: string): string {
   return text
     .replace(JWT, '[jwt redactado]')

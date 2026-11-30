@@ -42,14 +42,14 @@ describe('MailService', () => {
     const service = new MailService(fake.transport, 0);
     await expect(
       service.sendPasswordReset(
-        'ana@antojarte.example',
+        'ana@antua.example',
         'https://a.test/x?token=abc',
         60,
       ),
     ).resolves.toBe(true);
     expect(fake.sent[0]).toMatchObject({
-      to: 'ana@antojarte.example',
-      subject: 'Restablecé tu contraseña de Antojarte',
+      to: 'ana@antua.example',
+      subject: 'Restablecé tu contraseña de Antua',
     });
     expect(fake.sent[0].text).toContain('https://a.test/x?token=abc');
     expect(fake.sent[0].html).toContain('https://a.test/x?token=abc');
@@ -59,11 +59,7 @@ describe('MailService', () => {
     const fake = fakeTransport(1);
     const service = new MailService(fake.transport, 0);
     await expect(
-      service.sendPasswordReset(
-        'ana@antojarte.example',
-        'https://a.test/x',
-        60,
-      ),
+      service.sendPasswordReset('ana@antua.example', 'https://a.test/x', 60),
     ).resolves.toBe(true);
     expect(fake.calls()).toBe(2);
     expect(errors).toEqual([]);
@@ -74,7 +70,7 @@ describe('MailService', () => {
     const service = new MailService(fake.transport, 0);
     await expect(
       service.sendPasswordReset(
-        'ana@antojarte.example',
+        'ana@antua.example',
         'https://a.test/x?token=secreto',
         60,
       ),
@@ -90,11 +86,7 @@ describe('MailService', () => {
     const fake = fakeTransport(0);
     const service = new MailService(fake.transport, 0);
     await expect(
-      service.sendPasswordReset(
-        'ana@antojarte.example',
-        'javascript:alert(1)',
-        60,
-      ),
+      service.sendPasswordReset('ana@antua.example', 'javascript:alert(1)', 60),
     ).resolves.toBe(false);
     expect(fake.calls()).toBe(0);
     expect(errors[0]).toContain('No se pudo armar');

@@ -1,11 +1,11 @@
-# Despliegue de Antojarte (Fase 14)
+# Despliegue de Antua (Fase 14)
 
-Guía para poner Antojarte en marcha en **srv-proyecto** (Linux con Docker), y explicación de cada pieza de la infraestructura. Todo se construyó y probó en local; los resultados están en [Qué se probó](#qué-se-probó-en-local).
+Guía para poner Antua en marcha en **srv-proyecto** (Linux con Docker), y explicación de cada pieza de la infraestructura. Todo se construyó y probó en local; los resultados están en [Qué se probó](#qué-se-probó-en-local).
 
 > **Antes de empezar: esto es un proyecto de práctica.**
 > - Los pagos reales **no** están conectados: la API se niega a activar Mercado Pago con `NODE_ENV=production`.
 > - Los Términos y la Política de privacidad son **borradores**.
-> - El correo `contacto@antojarte.example` no existe.
+> - El correo `contacto@antua.example` no existe.
 > - Los correos (confirmación de pedido, cambios de estado y recuperación de contraseña) salen solo si configurás un SMTP (`MAIL_TRANSPORT=smtp`, ver [Correo](#correo)). Con `log` no se envía nada.
 >
 > Lo recomendable es mantenerlo **en la red local o con acceso restringido** (modo `internal`, `PROXY_BIND` en una IP privada y firewall) hasta decidir lo contrario. Abrirlo a internet es una decisión tuya: ver [la lista de verificación](#7-antes-de-abrir-al-público).
@@ -192,7 +192,7 @@ El script corre solo la primera vez, con el volumen vacío. Para una base ya exi
 - **Variables** (en `.env.prod`):
   - `MAIL_HOST`, `MAIL_PORT` (587 con STARTTLS o 465 con `MAIL_SECURE=true`);
   - `MAIL_USER` y `MAIL_PASSWORD` (la credencial SMTP de tu proveedor);
-  - `MAIL_FROM` (por ejemplo `Antojarte <pedidos@tu-dominio.com>`).
+  - `MAIL_FROM` (por ejemplo `Antua <pedidos@tu-dominio.com>`).
 
   En producción son obligatorias las seis: si falta una, la API no arranca y dice cuál.
 - **Entregabilidad** (que no caigan en spam): depende del dominio de `MAIL_FROM` y del proveedor, no del código. Hacen falta tres registros en el DNS del dominio, que te da tu proveedor:
@@ -320,7 +320,7 @@ $DC run --rm api node dist-tools/scripts/nutrition-examples.js --dry-run --allow
 $DC run --rm api node dist-tools/scripts/nutrition-examples.js --yes --allow-production
 ```
 
-**Por qué NO el seed completo.** El seed de desarrollo crea cuentas con una contraseña conocida (`seed.cliente@antojarte.example` / `SeedPass123!`) y cupones con códigos públicos. En un servidor que alguien más puede ver, cualquiera entraría con esas cuentas. Por eso el seed completo se niega a correr en producción, y `--catalog-only` carga solo tags y productos.
+**Por qué NO el seed completo.** El seed de desarrollo crea cuentas con una contraseña conocida (`seed.cliente@antua.example` / `SeedPass123!`) y cupones con códigos públicos. En un servidor que alguien más puede ver, cualquiera entraría con esas cuentas. Por eso el seed completo se niega a correr en producción, y `--catalog-only` carga solo tags y productos.
 
 Para retirar el catálogo de ejemplo antes de abrir al público, **desactivá esos productos desde el panel**: quedan en la auditoría y se pueden reactivar. `seed:clean` no corre en producción, porque también borra los pedidos que incluyan esos productos.
 
@@ -341,8 +341,8 @@ Después, la API ya usa `antua_app` (lo indica `docker-compose.prod.yml`).
 
 ```ini
 HTTPS_MODE=internal
-SITE_ADDRESS=antojarte.lan          # o la IP del servidor, o localhost
-PUBLIC_URL=https://antojarte.lan    # con :8443 si HTTPS_PORT no es 443
+SITE_ADDRESS=antua.lan          # o la IP del servidor, o localhost
+PUBLIC_URL=https://antua.lan    # con :8443 si HTTPS_PORT no es 443
 PROXY_BIND=192.168.1.50             # la IP de LAN del servidor (o 127.0.0.1 para solo local)
 ```
 
@@ -357,14 +357,14 @@ PROXY_BIND=192.168.1.50             # la IP de LAN del servidor (o 127.0.0.1 par
   - **macOS:** Acceso a Llaveros → Sistema → arrastrar → "Confiar siempre".
   - **Firefox** (usa su propio almacén): Ajustes → Privacidad y seguridad → Certificados → Ver certificados → Autoridades → Importar.
   - **Android:** Ajustes → Seguridad → Cifrado y credenciales → Instalar un certificado → Certificado de CA.
-- El nombre tiene que resolverse en cada equipo: una entrada en el DNS del router, o en `/etc/hosts` (`C:\Windows\System32\drivers\etc\hosts` en Windows): `192.168.1.50 antojarte.lan`.
+- El nombre tiene que resolverse en cada equipo: una entrada en el DNS del router, o en `/etc/hosts` (`C:\Windows\System32\drivers\etc\hosts` en Windows): `192.168.1.50 antua.lan`.
 - Limitá quién entra con el firewall, por ejemplo: `sudo ufw allow from 192.168.1.0/24 to any port 443 proto tcp`.
 - Sin HSTS a propósito: si cambiás de nombre o de modo, el navegador no queda atado a este certificado.
 - **Comprobarlo:**
 
   ```bash
-  curl --cacert antojarte-ca.crt -I https://antojarte.lan
-  CURL_OPTS="--cacert antojarte-ca.crt" ./scripts/check-headers.sh https://antojarte.lan
+  curl --cacert antojarte-ca.crt -I https://antua.lan
+  CURL_OPTS="--cacert antojarte-ca.crt" ./scripts/check-headers.sh https://antua.lan
   ```
 
 **Modo `public` (con dominio real; solo si el servidor es accesible desde internet).**
@@ -509,7 +509,7 @@ Otra forma de tener versiones: `IMAGE_TAG=v2` en `.env.prod` antes de `$DC build
 - [ ] Ninguna cuenta de prueba:
 
   ```bash
-  $DC exec db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot antua_db -e "SELECT id,email,role FROM users WHERE email LIKE \"seed.%\" OR email LIKE \"%@antojarte.example\" OR email LIKE \"%@antua.test\""'
+  $DC exec db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot antua_db -e "SELECT id,email,role FROM users WHERE email LIKE \"seed.%\" OR email LIKE \"%@antua.example\" OR email LIKE \"%@antua.test\""'
   ```
 
   Tiene que dar vacío (o solo cuentas que reconozcas).

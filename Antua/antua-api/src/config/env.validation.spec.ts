@@ -144,7 +144,7 @@ describe('validación del entorno', () => {
       DB_USERNAME: 'antua_app',
       DB_PASSWORD: 'f3a9c1d7e2b8a4c6d0e5f1a2',
       DB_DATABASE: 'antua_db',
-      FRONTEND_URL: 'https://antojarte.lan',
+      FRONTEND_URL: 'https://antua.lan',
       JWT_SECRET: 'q8V2mK9xL4pR7tY1wZ3nB6cF0hJ5sD8gA2eU4iO7',
     };
 
@@ -172,7 +172,7 @@ describe('validación del entorno', () => {
         assertProductionEnv({
           ...prod,
           FRONTEND_URL: undefined,
-          PUBLIC_URL: 'https://antojarte.lan',
+          PUBLIC_URL: 'https://antua.lan',
         }),
       ).not.toThrow();
     });
@@ -205,7 +205,7 @@ describe('validación del entorno', () => {
     });
     it('exige HTTPS en FRONTEND_URL y nada de SEED_ADMIN_PASSWORD', () => {
       expect(() =>
-        assertProductionEnv({ ...prod, FRONTEND_URL: 'http://antojarte.lan' }),
+        assertProductionEnv({ ...prod, FRONTEND_URL: 'http://antua.lan' }),
       ).toThrow('HTTPS');
       expect(() =>
         assertProductionEnv({ ...prod, SEED_ADMIN_PASSWORD: 'Admin123456' }),
@@ -218,7 +218,7 @@ describe('validación del entorno', () => {
       MAIL_TRANSPORT: 'smtp',
       MAIL_HOST: 'smtp.proveedor.test',
       MAIL_PORT: '587',
-      MAIL_FROM: 'Antojarte <pedidos@antojarte.example>',
+      MAIL_FROM: 'Antua <pedidos@antua.example>',
       MAIL_USER: 'usuario',
       MAIL_PASSWORD: 'clave',
     };
@@ -233,7 +233,7 @@ describe('validación del entorno', () => {
         port: 587,
         secure: false,
         auth: { user: 'usuario', pass: 'clave' },
-        from: 'Antojarte <pedidos@antojarte.example>',
+        from: 'Antua <pedidos@antua.example>',
       });
       expect(parseMailConfig({ ...smtp, MAIL_PORT: '465' })).toMatchObject({
         secure: true,

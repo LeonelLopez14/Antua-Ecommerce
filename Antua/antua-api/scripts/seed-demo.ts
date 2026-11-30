@@ -9,7 +9,7 @@
  * Qué crea (datos en scripts/seed-demo-data.json):
  * - Las seis categorías de DESIGN.md (tags), 12 productos `demo-…` (dos por categoría) con
  *   variantes x1/x6/x12 e ilustraciones propias (antua-web/public/demo/productos, SVG).
- * - Reseñas de personas inventadas, el cupón DEMO10 y la cuenta demo.cliente@antojarte.example.
+ * - Reseñas de personas inventadas, el cupón DEMO10 y la cuenta demo.cliente@antua.example.
  *
  * Reglas:
  * - Las contraseñas salen SOLO de variables de entorno (DEMO_PASSWORD, DEMO_ADMIN_PASSWORD), con la

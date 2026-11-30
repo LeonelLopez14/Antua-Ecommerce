@@ -66,7 +66,7 @@ describe('seed:demo', () => {
     for (const product of data.products)
       expect(product.slug).toMatch(/^demo-[a-z0-9-]+$/);
     expect(data.coupon.code).toMatch(/^DEMO/);
-    expect(data.customer.email).toMatch(/^demo\.[a-z]+@antojarte\.example$/);
+    expect(data.customer.email).toMatch(/^demo\.[a-z]+@antua\.example$/);
     for (const review of data.reviews)
       expect(review.author).toContain('(ejemplo)');
     expect(

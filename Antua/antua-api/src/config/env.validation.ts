@@ -128,10 +128,10 @@ export function parseMailConfig(config: Record<string, unknown>): MailConfig {
     throw new Error('MAIL_SECURE tiene que ser true o false.');
   }
   const from = textOf(config.MAIL_FROM);
-  // "Antojarte <pedidos@dominio>" o "pedidos@dominio".
+  // "Antua <pedidos@dominio>" o "pedidos@dominio".
   if (!/^([^<>]*<[^@\s<>]+@[^@\s<>]+>|[^@\s<>]+@[^@\s<>]+)$/.test(from)) {
     throw new Error(
-      `MAIL_FROM tiene que ser un correo, por ejemplo "Antojarte <pedidos@tu-dominio.com>" (recibido: ${from}).`,
+      `MAIL_FROM tiene que ser un correo, por ejemplo "Antua <pedidos@tu-dominio.com>" (recibido: ${from}).`,
     );
   }
   const user = textOf(config.MAIL_USER);

@@ -7,7 +7,7 @@ export default function Contact() {
   return (
     <ContentPage
       title="Contacto"
-      description="Escribinos a Antojarte por pedidos, consultas, alérgenos o sugerencias. Respondemos en 1 o 2 días hábiles."
+      description="Escribinos a Antua por pedidos, consultas, alérgenos o sugerencias. Respondemos en 1 o 2 días hábiles."
       intro={<p>¿Tenés una consulta sobre un pedido, un ingrediente o una idea para una galleta nueva? Escribinos.</p>}
       footnote={`${FICTIONAL_BRAND_NOTE} El correo es de ejemplo.`}
     >

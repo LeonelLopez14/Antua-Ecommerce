@@ -181,7 +181,7 @@ export async function buyAndDeliver(
 export async function registerAdmin(
   app: TestApp,
   db: DataSource,
-  email = 'admin@antojarte.example',
+  email = 'admin@antua.example',
 ) {
   const session = await registerUser(app, email);
   await db

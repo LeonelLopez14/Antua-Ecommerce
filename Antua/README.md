@@ -1,4 +1,4 @@
-# Antojarte
+# Antua
 
 > Guía de desarrollo. La presentación del proyecto (capturas, arquitectura y arranque rápido) está en el [README de la raíz](../README.md).
 
@@ -75,7 +75,7 @@ Los correos de pedido y de recuperación de contraseña se ven en el navegador s
 ```bash
 docker compose --profile mail up -d mailpit     # http://127.0.0.1:8025
 # en antua-api/.env: MAIL_TRANSPORT=smtp, MAIL_HOST=127.0.0.1, MAIL_PORT=1025,
-#                    MAIL_FROM="Antojarte <pedidos@antojarte.example>"
+#                    MAIL_FROM="Antua <pedidos@antua.example>"
 ```
 
 Con `MAIL_TRANSPORT=log` (el valor por defecto) no se envía nada: el log muestra el destinatario enmascarado, el asunto y los enlaces. En producción, ver [Correo](./antua-web/docs/despliegue.md#correo).
@@ -124,12 +124,12 @@ El esquema se gestiona con migraciones de TypeORM (`antua-api/src/database/migra
 
 - **Demostración** (`seed:demo`): para mostrar la tienda.
   - 12 productos `demo-…` en las seis categorías de DESIGN.md, con ilustraciones propias (`antua-web/public/demo/productos/`, generadas por `node antua-web/qa/demo-images.ts`).
-  - Reseñas, el cupón `DEMO10` (−10 %, mínimo 1000) y la cuenta `demo.cliente@antojarte.example`.
-  - Con `DEMO_ADMIN_PASSWORD`, también `demo.admin@antojarte.example`.
+  - Reseñas, el cupón `DEMO10` (−10 %, mínimo 1000) y la cuenta `demo.cliente@antua.example`.
+  - Con `DEMO_ADMIN_PASSWORD`, también `demo.admin@antua.example`.
   - Las contraseñas salen **solo** de esas variables de entorno, y se niega a correr con `NODE_ENV=production`.
 - **Desarrollo y e2e** (`seed`): productos `seed-…` con casos de borde (sin stock, inactivo, sin imágenes).
   - Cupones `SEED10` (−10 %, mínimo 5000), `SEEDFIJO` (−1000) y `SEEDVENCIDO`.
-  - Usuario `seed.cliente@antojarte.example` con contraseña `SeedPass123!` (solo desarrollo; se cambia con `SEED_PASSWORD`).
+  - Usuario `seed.cliente@antua.example` con contraseña `SeedPass123!` (solo desarrollo; se cambia con `SEED_PASSWORD`).
   - Los e2e del front usan estos datos.
 
 ## Tests

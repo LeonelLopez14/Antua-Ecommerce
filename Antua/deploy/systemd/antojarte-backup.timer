@@ -3,7 +3,7 @@
 #   systemctl list-timers antojarte-backup.timer   # cuándo corre la próxima vez
 #   journalctl -u antojarte-backup.service         # qué pasó en las últimas corridas
 [Unit]
-Description=Respaldo diario de Antojarte
+Description=Respaldo diario de Antua
 
 [Timer]
 OnCalendar=*-*-* 03:30:00

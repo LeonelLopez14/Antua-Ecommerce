@@ -110,13 +110,13 @@ export function layout({
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:560px;background:${COLORS.surface};color:${COLORS.text};border-radius:20px;font-family:Lato,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5">
 <tr><td style="padding:28px 28px 8px">
-<p class="brand" translate="no" style="margin:0;font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:bold;color:${COLORS.accent}">Antojarte</p>
+<p class="brand" translate="no" style="margin:0;font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:bold;color:${COLORS.accent}">Antua</p>
 </td></tr>
 <tr><td style="padding:8px 28px 28px">
 <h1 style="margin:0 0 12px;font-family:'Playfair Display',Georgia,serif;font-size:24px;line-height:1.25">${escapeHtml(title)}</h1>
 ${body}
 ${button}
-<p class="muted" style="margin:28px 0 0;font-size:13px;color:#5A5855">Antojarte es una marca ficticia creada para un proyecto de práctica. Si no esperabas este correo, podés ignorarlo.</p>
+<p class="muted" style="margin:28px 0 0;font-size:13px;color:#5A5855">Antua es una marca ficticia creada para un proyecto de práctica. Si no esperabas este correo, podés ignorarlo.</p>
 </td></tr>
 </table>
 </td></tr>
@@ -131,4 +131,4 @@ export const paragraph = (text: string): string =>
 
 /** Pie de texto plano común. */
 export const TEXT_FOOTER =
-  '—\nAntojarte es una marca ficticia creada para un proyecto de práctica. Si no esperabas este correo, podés ignorarlo.';
+  '—\nAntua es una marca ficticia creada para un proyecto de práctica. Si no esperabas este correo, podés ignorarlo.';

@@ -10,7 +10,7 @@ describe('LogMailTransport (desarrollo)', () => {
     const printed: string[] = [];
     const transport = new LogMailTransport((text) => printed.push(text));
     await transport.send({
-      to: 'ana@antojarte.example',
+      to: 'ana@antua.example',
       subject: 'Restablecé tu contraseña',
       text: 'Hola Ana, Calle 1. Entrá a https://localhost:5173/restablecer-contrasena?token=abc123XYZ',
       html: '<p>Hola</p>',

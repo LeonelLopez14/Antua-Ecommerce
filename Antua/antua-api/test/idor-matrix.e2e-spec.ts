@@ -131,7 +131,7 @@ async function guestOrder(ctx: Context) {
   const res = await request(server(ctx))
     .post('/orders')
     .set('X-Guest-Token', guest)
-    .send({ ...SHIPPING_DATA, guest_email: 'invitada@antojarte.example' })
+    .send({ ...SHIPPING_DATA, guest_email: 'invitada@antua.example' })
     .expect(201);
   const body = res.body as { order: { id: number }; accessToken: string };
   return { id: body.order.id, accessToken: body.accessToken };
@@ -500,8 +500,8 @@ describe('matriz de IDOR y campos de las respuestas', () => {
     const { app, db } = await createTestApp();
     Object.assign(ctx, { app, db });
     await resetDatabase(db);
-    ctx.a = await registerUser(app, 'ana@antojarte.example');
-    ctx.b = await registerUser(app, 'bea@antojarte.example');
+    ctx.a = await registerUser(app, 'ana@antua.example');
+    ctx.b = await registerUser(app, 'bea@antua.example');
   });
   afterAll(() => ctx.app.close());
 
@@ -559,7 +559,7 @@ describe('matriz de IDOR y campos de las respuestas', () => {
     }
     const login = await request(server(ctx))
       .post('/auth/login')
-      .send({ email: 'bea@antojarte.example', password: 'ClaveSegura123' })
+      .send({ email: 'bea@antua.example', password: 'ClaveSegura123' })
       .expect(201);
     collectKeys(login.body, seenKeys);
 

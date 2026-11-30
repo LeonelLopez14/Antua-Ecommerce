@@ -38,7 +38,7 @@ async function waitForMail(request: APIRequestContext, to: string, subject: RegE
 test.skip(!MAILPIT, 'Sin MAILPIT_URL: este spec es para el entorno con Mailpit.')
 
 test('confirmación y cambio de estado llegan, se ven en claro y oscuro y no ejecutan HTML inyectado', async ({ page, request, browser }, testInfo) => {
-  const email = `correo.${Date.now()}@antojarte.example`
+  const email = `correo.${Date.now()}@antua.example`
 
   // Pedido de invitado con un nombre que trae HTML.
   const product = (await (await request.get(`${API}/products/seed-clasica-chips`)).json()) as { variants: { id: number }[] }

@@ -1,10 +1,12 @@
 /**
- * Cuentas de prueba del seed. Usan el dominio reservado `antojarte.example` (no existe: ningún
+ * Cuentas de prueba del seed. Usan el dominio reservado `antua.example` (no existe: ningún
  * correo puede salir hacia una persona real) y el prefijo `seed.`, que es lo que borra `seed:clean`.
- * Hasta la Fase 15 el dominio era `antua.test`: la limpieza también borra esas cuentas viejas.
+ * Dominios anteriores: `antua.test` (hasta la Fase 15) y `antojarte.example` (Fase 16, con la
+ * marca vieja). La limpieza también borra esas cuentas, así no quedan huérfanas.
  */
-export const SEED_DOMAIN = 'antojarte.example';
-export const SEED_USER_DOMAINS = [SEED_DOMAIN, 'antua.test'] as const;
+export const SEED_DOMAIN = 'antua.example';
+export const LEGACY_SEED_DOMAINS = ['antojarte.example', 'antua.test'] as const;
+export const SEED_USER_DOMAINS = [SEED_DOMAIN, ...LEGACY_SEED_DOMAINS] as const;
 
 export const SEED_CUSTOMER_EMAIL = `seed.cliente@${SEED_DOMAIN}`;
 export const SEED_ADMIN_EMAIL = `seed.admin@${SEED_DOMAIN}`;
@@ -19,7 +21,7 @@ const firstName = (fullName: string): string =>
     .replace(/[^a-z0-9]/gi, '')
     .toLowerCase();
 
-/** "Lucía Fernández" → "seed.lucia@antojarte.example". */
+/** "Lucía Fernández" → "seed.lucia@antua.example". */
 export function seedEmail(fullName: string): string {
   return `seed.${firstName(fullName)}@${SEED_DOMAIN}`;
 }
@@ -36,4 +38,6 @@ export const SEED_USERS_WHERE = SEED_USER_DOMAINS.map(
 export function demoEmail(fullName: string): string {
   return `demo.${firstName(fullName)}@${SEED_DOMAIN}`;
 }
-export const DEMO_USERS_WHERE = `email LIKE 'demo.%@${SEED_DOMAIN}'`;
+export const DEMO_USERS_WHERE = [SEED_DOMAIN, 'antojarte.example']
+  .map((domain) => `email LIKE 'demo.%@${domain}'`)
+  .join(' OR ');

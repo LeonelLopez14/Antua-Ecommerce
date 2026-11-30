@@ -1,4 +1,4 @@
-# Estado del frontend de Antojarte
+# Estado del frontend de Antua
 
 Última actualización: 21/11/2026 (Fase 15: correos, exportaciones, Home 3D y pulido). Stack: React 19 + TypeScript estricto + Vite 8 + Tailwind v4 + GSAP + Three.js/R3F + Zustand + Axios + Lucide. Gestor de paquetes: **pnpm**. Registro detallado por fase: [`progreso.md`](./progreso.md).
 
@@ -65,7 +65,7 @@ Para probar los pagos sin credenciales: levantá la API con `PAYMENTS_SIMULATED=
 
 ## Decisiones abiertas
 
-1. **Moneda y país:** resuelto, UYU con `es-UY` en toda la app. El contacto es `contacto@antojarte.example` (dominio reservado, a propósito).
+1. **Moneda y país:** resuelto, UYU con `es-UY` en toda la app. El contacto es `contacto@antua.example` (dominio reservado, a propósito).
 2. **Valor real de `SHIPPING_FLAT_RATE`** y de `SHIPPING_ETA_DAYS` (esta última no está en el `.env`, así que hoy no se muestra plazo).
 3. **Verificación de email:** no existe. Por eso `POST /auth/register` responde 409 si el email ya existe (revela cuentas), y por eso los pedidos nunca se vinculan por email.
 4. **Pagos duplicados:** si alguien abre dos checkouts y paga los dos, el segundo queda registrado y hay que devolverlo a mano. Lo mismo con un pago aprobado después de vencer el pedido (`paid_after_cancel`).
@@ -75,9 +75,9 @@ Para probar los pagos sin credenciales: levantá la API con `PAYMENTS_SIMULATED=
 8. **Login con Google:** decidido que por ahora no (TODO en `AuthModal.tsx`).
 9. **Pedidos pagados que se cancelan:** el panel libera el stock y avisa, pero la devolución del dinero se hace a mano en Mercado Pago.
 10. **Pedidos sin pago en línea** (los que se hicieron con los pagos deshabilitados): el panel deja prepararlos, porque el cobro se coordina por fuera. Si eso no es lo que querés, se cambia en `order-status.ts`.
-11. **Marca:** resuelto en la Fase 14: "Antojarte" en todo el sitio. Debajo de 360 px el logo es solo texto.
+11. **Marca:** resuelto en la Fase 14: "Antua" en todo el sitio. Debajo de 360 px el logo es solo texto.
 12. **Borde del botón secundario:** resuelto en la Fase 15 con el token `border-control` (3:1 en claro y oscuro).
 13. **Migración de índices propuesta:** `antua-api/src/database/proposed/`, para leer y aplicar (paso opcional en `despliegue.md`).
 14. **Despliegue:** dominio, modo de HTTPS (`internal` o `public`) y si se abre o no a internet.
-15. ~~**Emails de prueba `@antua.test`**~~ **Resuelto en la Fase 16:** el seed, los e2e y los tests usan `@antojarte.example`, y `seed:clean` borra las cuentas de los dos dominios.
+15. ~~**Emails de prueba `@antua.test`**~~ **Resuelto en la Fase 16:** el seed, los e2e y los tests usan `@antua.example`, y `seed:clean` borra las cuentas de los dos dominios.
 16. **`updated_at` en productos:** daría un `lastmod` exacto en el sitemap (hoy sale de la auditoría del panel), pero requiere una migración.

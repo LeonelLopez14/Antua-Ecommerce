@@ -29,8 +29,7 @@ describe('autorización de /admin', () => {
   beforeAll(async () => {
     ({ app, db } = await createTestApp());
     await resetDatabase(db);
-    customerToken = (await registerUser(app, 'cliente@antojarte.example'))
-      .token;
+    customerToken = (await registerUser(app, 'cliente@antua.example')).token;
     adminToken = (await registerAdmin(app, db)).token;
     adminRoutes = listRoutes(app)
       .filter(({ path }) => /^\/admin(\/|$)/.test(path))
@@ -98,7 +97,7 @@ describe('autorización de /admin', () => {
   });
 
   it('el rol se lee de la base en cada request: al quitarlo, el mismo token deja de servir', async () => {
-    const session = await registerAdmin(app, db, 'ex-admin@antojarte.example');
+    const session = await registerAdmin(app, db, 'ex-admin@antua.example');
     await call('get', '/admin/audit', session.token).expect(200);
     await db.query("UPDATE users SET role = 'customer' WHERE id = ?", [
       session.user.id,
@@ -109,7 +108,7 @@ describe('autorización de /admin', () => {
   it('nadie se vuelve admin desde la web: el registro y el perfil rechazan `role`', async () => {
     const intruder = {
       full_name: 'Intruso',
-      email: 'intruso@antojarte.example',
+      email: 'intruso@antua.example',
       password: 'ClaveSegura123',
     };
     await request(app.getHttpServer())

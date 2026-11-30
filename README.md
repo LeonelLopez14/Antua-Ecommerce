@@ -1,4 +1,4 @@
-# Antojarte
+# Antua
 
 [English version](README.en.md)
 
@@ -11,7 +11,7 @@ Tienda online de galletas caseras, hecha de punta a punta como proyecto de prác
 - panel de administración con auditoría y exportación a CSV;
 - despliegue con Docker, Caddy y HTTPS.
 
-> **Proyecto de práctica.** La marca "Antojarte", los productos, los precios y las reseñas son de ejemplo. No es una tienda real y no cobra nada.
+> **Proyecto de práctica.** La marca "Antua", los productos, los precios y las reseñas son de ejemplo. No es una tienda real y no cobra nada.
 
 | | |
 |---|---|
@@ -78,10 +78,10 @@ pnpm dev                                     # tienda: http://localhost:5173 · 
 En PowerShell, la línea del seed es `$env:DEMO_PASSWORD='Demo2026!'; pnpm seed:demo`.
 
 Con eso:
-- **Cuenta de demostración:** entrás con `demo.cliente@antojarte.example` y la contraseña que elegiste.
+- **Cuenta de demostración:** entrás con `demo.cliente@antua.example` y la contraseña que elegiste.
 - **Cupón de ejemplo:** `DEMO10`.
 - **Pagos:** se simulan.
-- **Panel:** suma `DEMO_ADMIN_PASSWORD='…'` al seed y entrá a `/admin` con `demo.admin@antojarte.example`.
+- **Panel:** suma `DEMO_ADMIN_PASSWORD='…'` al seed y entrá a `/admin` con `demo.admin@antua.example`.
 - **Borrar lo de demo:** `pnpm seed:demo:clean --yes`.
 
 Variantes:
@@ -131,7 +131,7 @@ La revisión de la Fase 16 tiene evidencia para cada afirmación (un test, una r
 ## Limitaciones conocidas
 
 - **Pagos simulados.** La integración con Mercado Pago Checkout Pro está hecha y probada con firmas simuladas, pero no hay credenciales: ningún pago es real. Solo admite credenciales de prueba ([cómo probarla](Antua/antua-web/docs/mercadopago-prueba.md)).
-- **Marca y textos de ejemplo.** "Antojarte" es una marca ficticia. El correo de contacto (`contacto@antojarte.example`) no existe, y los textos legales no los revisó un abogado.
+- **Marca y textos de ejemplo.** "Antua" es una marca ficticia. El correo de contacto (`contacto@antua.example`) no existe, y los textos legales no los revisó un abogado.
 - **Sin SSR.** Es una SPA: los buscadores reciben `sitemap.xml`, `robots.txt` y datos estructurados, pero el contenido se arma en el navegador.
 - **Sin verificación de email.** Las cuentas no confirman su correo. Por eso un pedido de invitado nunca se vincula por email, sino con su token, y el registro avisa si el email ya existe (ver seguridad.md).
 - **El token de sesión vive en `localStorage`.** Las mitigaciones están probadas; la alternativa con cookie está documentada y pendiente de decisión.

@@ -26,7 +26,7 @@ const ORDER: OrderConfirmationData = {
   },
   etaDays: 3,
   onlinePayment: false,
-  link: 'https://antojarte.lan/pedido/42#t=abc123',
+  link: 'https://antua.lan/pedido/42#t=abc123',
   guest: true,
 };
 
@@ -54,13 +54,13 @@ describe('plantillas de correo', () => {
         'Total',
         'Av. 18 de Julio 1234, Montevideo (11200)',
         'Plazo estimado de entrega: 3 días.',
-        'https://antojarte.lan/pedido/42#t=abc123',
+        'https://antua.lan/pedido/42#t=abc123',
       ]) {
         expect(text).toContain(part);
       }
       // Montos en pesos uruguayos (el separador depende de Intl: se comprueba el número).
       expect(text).toMatch(/Total: .*1\.150/);
-      expect(html).toContain('https://antojarte.lan/pedido/42#t=abc123');
+      expect(html).toContain('https://antua.lan/pedido/42#t=abc123');
       expect(html).toContain('lang="es"');
       // Sin imágenes remotas ni rastreadores.
       expect(html).not.toMatch(/<img/i);
@@ -107,7 +107,7 @@ describe('plantillas de correo', () => {
         guest: false,
         discount: 0,
         couponCode: null,
-        link: 'https://antojarte.lan/cuenta/pedidos/42',
+        link: 'https://antua.lan/cuenta/pedidos/42',
       });
       expect(text).not.toContain('Descuento');
       expect(text).toContain('Mis pedidos');
@@ -136,7 +136,7 @@ describe('plantillas de correo', () => {
         orderId: 7,
         customerName: 'Ana',
         status: 'shipped',
-        link: 'https://antojarte.lan/cuenta/pedidos/7',
+        link: 'https://antua.lan/cuenta/pedidos/7',
       });
       expect(withAccount.html).toContain('Ver mi pedido');
     });
@@ -168,7 +168,7 @@ describe('plantillas de correo', () => {
       'https://a.test/r?token=t',
       60,
     );
-    expect(subject).toBe('Restablecé tu contraseña de Antojarte');
+    expect(subject).toBe('Restablecé tu contraseña de Antua');
     expect(text).toContain('https://a.test/r?token=t');
     expect(text).toContain('60 minutos');
     expect(html).toContain('href="https://a.test/r?token=t"');

@@ -1,4 +1,4 @@
-# DESIGN.md — Antojarte
+# DESIGN.md — Antua
 
 Sistema de diseño de un e-commerce de cookies caseras artesanales. Los agentes que generen UI deben leer este archivo antes de tocar estilos.
 
@@ -14,7 +14,7 @@ Stack: React + Vite + Tailwind CSS v4 + GSAP + Three.js (R3F/drei) + Zustand + A
 
 ## 1. Visual Theme & Atmosphere
 
-- **Marca:** Antojarte (alternativas evaluadas: Antua, Amtoja). Lema principal: "Hechas para darte un gustito." Otros: "Date un gustito, llevate un antojo" / "El gusto de darte un gusto". [D]
+- **Marca:** Antua (desde la Fase 18; antes se usó "Antojarte", y también se evaluó Amtoja). Lema principal: "Hechas para darte un gustito." Otros: "Date un gustito, llevate un antojo" / "El gusto de darte un gusto". [D]
 - **Propuesta:** cookies caseras artesanales, con opciones sin gluten, veganas y sin azúcar. Identidad cálida, natural y cercana. [D]
 - **Atmósfera:** crema cálida, marrón tostado de horno, verde salvia fresco. Formas muy redondeadas (pills y radios de 12 a 24 px), sombras suaves, movimiento breve y amable. [D]
 - **Modo claro es el principal; modo oscuro es el secundario.** [D]
@@ -270,7 +270,7 @@ Por defecto `dark:` sigue la preferencia del sistema. Para un toggle manual, def
 
 ## 11. Reglas de interfaz web (Vercel Web Interface Guidelines) [V]
 
-Resumen de las reglas del texto de Vercel que pegaste, aplicadas a Antojarte. Para auditar código: "revisá `<archivo>` contra la sección 11 de `DESIGN.md` y devolvé `archivo:línea - problema`, sin preámbulo".
+Resumen de las reglas del texto de Vercel que pegaste, aplicadas a Antua. Para auditar código: "revisá `<archivo>` contra la sección 11 de `DESIGN.md` y devolvé `archivo:línea - problema`, sin preámbulo".
 
 **Accesibilidad**
 - Botones solo con ícono (carrito, cuenta, cerrar, quitar ítem) llevan `aria-label`; los íconos decorativos de Lucide llevan `aria-hidden="true"`.
@@ -302,7 +302,7 @@ Resumen de las reglas del texto de Vercel que pegaste, aplicadas a Antojarte. Pa
 - Contenedores de texto con `truncate`, `line-clamp-*` o `break-words`; hijos de flex con `min-w-0`.
 - Resolver estados vacíos (carrito vacío, sin resultados) en vez de mostrar UI rota. Prever reviews cortas y larguísimas.
 - Etiquetas de botón específicas ("Agregar al carrito", no "Continuar"). Los errores dicen cómo arreglarlo.
-- La regla de Vercel de Title Case es para inglés: **no aplica** al español de Antojarte. Mantener el voseo de la sección 1.
+- La regla de Vercel de Title Case es para inglés: **no aplica** al español de Antua. Mantener el voseo de la sección 1.
 
 **Imágenes y rendimiento**
 - `<img>` con `width` y `height` explícitos (evita saltos de layout). `loading="lazy"` bajo el pliegue; imagen crítica del hero con `fetchpriority="high"`.

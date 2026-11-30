@@ -71,7 +71,7 @@ describe('endurecimiento', () => {
       .post('/auth/register')
       .send({
         full_name: 'A',
-        email: 'a@antojarte.example',
+        email: 'a@antua.example',
         password: 'sinnumeros',
       })
       .expect(400);
@@ -95,7 +95,7 @@ describe('endurecimiento', () => {
       .set('X-Guest-Token', token)
       .send({
         ...SHIPPING_DATA,
-        guest_email: 'a@antojarte.example',
+        guest_email: 'a@antua.example',
         shipping_postal_code: '1'.repeat(21),
       })
       .expect(400);
@@ -104,8 +104,8 @@ describe('endurecimiento', () => {
   describe('ownership', () => {
     it('un usuario no ve ni toca pedidos ni direcciones de otro', async () => {
       const { variant } = await createProduct(db, 'a');
-      const owner = await registerUser(app, 'duena@antojarte.example');
-      const other = await registerUser(app, 'otra@antojarte.example');
+      const owner = await registerUser(app, 'duena@antua.example');
+      const other = await registerUser(app, 'otra@antua.example');
       const bearer = (token: string) => `Bearer ${token}`;
 
       await request(server())
@@ -175,7 +175,7 @@ describe('endurecimiento', () => {
       for (let i = 0; i < 12; i++) {
         const res = await request(server())
           .post('/auth/login')
-          .send({ email: 'a@antojarte.example', password: 'x' });
+          .send({ email: 'a@antua.example', password: 'x' });
         attempts.push(res.status);
       }
       expect(attempts.slice(0, 10).every((status) => status === 401)).toBe(
