@@ -178,3 +178,38 @@ describe('plantillas de correo', () => {
     expect(html).toContain('href="https://a.test/r?token=t"');
   });
 });
+
+describe('ilustraciones de los ítems en el correo de pedido', () => {
+  it('cada producto lleva su ilustración inline; uno desconocido, la genérica; sin repetir', () => {
+    const { html, attachments } = orderConfirmationMail({
+      ...ORDER,
+      items: [
+        {
+          name: 'Clásica con chips',
+          slug: 'seed-clasica-chips',
+          quantity: 1,
+          unitPrice: 350,
+        },
+        {
+          name: 'Otra caja',
+          slug: 'seed-clasica-chips',
+          quantity: 2,
+          unitPrice: 350,
+        },
+        { name: 'Producto borrado', slug: null, quantity: 1, unitPrice: 400 },
+      ],
+    });
+    expect(attachments?.map((a) => a.cid)).toEqual([
+      'ilustracion-seed-clasica-chips@antua',
+      'ilustracion-generica@antua',
+    ]);
+    expect(html.match(/src="cid:ilustracion-/g)).toHaveLength(3);
+    for (const image of attachments ?? []) {
+      expect(image.content.subarray(0, 4).toString('hex')).toBe('89504e47');
+    }
+    // Decorativas: el nombre del producto está al lado.
+    expect(html).toMatch(
+      /<img src="cid:ilustracion-[^"]+" width="48" height="48" alt=""/,
+    );
+  });
+});

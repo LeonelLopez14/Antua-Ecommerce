@@ -86,7 +86,12 @@ export default function ProductDetail() {
       {product.status === 'ready' && (
         <>
           <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
-            <ProductGallery images={product.product.images} productName={product.product.name} />
+            <ProductGallery
+              images={product.product.images}
+              productName={product.product.name}
+              productSlug={product.product.slug}
+              tagSlugs={product.product.tags.map((tag) => tag.slug)}
+            />
             <PurchasePanel product={product.product} />
           </div>
 

@@ -1,14 +1,17 @@
 import { formatPrice, variantLabel } from '../../lib/format'
 import type { ProductVariant } from '../../types/product'
+import { CookieIllustration } from '../illustrations/CookieIllustration'
 
 interface VariantPickerProps {
   variants: ProductVariant[]
   selectedId: number | null
   onSelect: (variant: ProductVariant) => void
+  /** Producto, para dibujar cada presentación (1, bandeja de 6, caja de 12). Opcional. */
+  illustration?: { slug: string; tags: string[] }
 }
 
 /** Radios nativos con estilo de tarjeta: teclado (flechas) y lectores de pantalla funcionan sin ARIA extra. */
-export function VariantPicker({ variants, selectedId, onSelect }: VariantPickerProps) {
+export function VariantPicker({ variants, selectedId, onSelect, illustration }: VariantPickerProps) {
   return (
     <fieldset>
       <legend className="text-sm font-bold">Elegí la presentación</legend>
@@ -34,6 +37,15 @@ export function VariantPicker({ variants, selectedId, onSelect }: VariantPickerP
                 onChange={() => onSelect(variant)}
                 className="sr-only"
               />
+              {/* Decorativa: el texto de al lado dice la presentación. */}
+              {illustration && (
+                <CookieIllustration
+                  slug={illustration.slug}
+                  tags={illustration.tags}
+                  variantName={variant.name}
+                  className="mb-2 size-14"
+                />
+              )}
               <span className="font-bold">{variantLabel(variant.name)}</span>
               <span className="text-sm text-accent-main tabular-nums dark:text-dark-accent-main">
                 {soldOut ? 'Sin stock' : formatPrice(variant.price)}

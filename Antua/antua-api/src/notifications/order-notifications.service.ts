@@ -68,7 +68,12 @@ export class OrderNotificationsService {
   private load(orderId: number): Promise<Order | null> {
     return this.dataSource.getRepository(Order).findOne({
       where: { id: orderId },
-      relations: { items: true, user: true, coupon: true },
+      // variant.product: el slug, para la ilustración de cada ítem en el correo.
+      relations: {
+        items: { variant: { product: true } },
+        user: true,
+        coupon: true,
+      },
     });
   }
 
@@ -91,6 +96,7 @@ export class OrderNotificationsService {
       createdAt: order.created_at,
       items: order.items.map((item) => ({
         name: item.product_name_snapshot,
+        slug: item.variant?.product?.slug ?? null,
         quantity: item.quantity,
         unitPrice: Number(item.unit_price_snapshot),
       })),

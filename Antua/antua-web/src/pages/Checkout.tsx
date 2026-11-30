@@ -266,6 +266,7 @@ export default function Checkout() {
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       imageUrl: item.product?.imageUrl ?? null,
+      slug: item.product?.slug ?? null,
     }))
     totals = summary
     couponCode = cart.couponCode

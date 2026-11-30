@@ -10,6 +10,7 @@ export const orderSummaryLines = (order: Order): SummaryLine[] =>
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     imageUrl: null,
+    slug: null,
   }))
 
 /** Totales que guardó el backend al crear el pedido. */

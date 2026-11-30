@@ -123,7 +123,7 @@ El esquema se gestiona con migraciones de TypeORM (`antua-api/src/database/migra
 **Dos juegos de datos, cada uno con su limpieza:**
 
 - **Demostración** (`seed:demo`): para mostrar la tienda.
-  - 12 productos `demo-…` en las seis categorías de DESIGN.md, con ilustraciones propias (`antua-web/public/demo/productos/`, generadas por `node antua-web/qa/demo-images.ts`).
+  - 12 productos `demo-…` en las seis categorías de DESIGN.md, sin fotos: la tienda dibuja la ilustración propia de cada producto (`antua-web/src/illustrations/`; los SVG sueltos, en `antua-web/public/ilustraciones/`, los genera `pnpm --filter antua-web assets:ilustraciones`).
   - Reseñas, el cupón `DEMO10` (−10 %, mínimo 1000) y la cuenta `demo.cliente@antua.example`.
   - Con `DEMO_ADMIN_PASSWORD`, también `demo.admin@antua.example`.
   - Las contraseñas salen **solo** de esas variables de entorno, y se niega a correr con `NODE_ENV=production`.
