@@ -20,7 +20,7 @@ const PHONE_PATTERN = /^[0-9+() -]*$/
  * estado de los dos formularios se junta acá.
  */
 export default function Profile() {
-  usePageMeta('Mi perfil', 'Tus datos personales y tu contraseña en Antojarte.')
+  usePageMeta('Mi perfil', 'Tus datos personales y tu contraseña en Antua.')
   const [personalDirty, setPersonalDirty] = useState(false)
   const [passwordDirty, setPasswordDirty] = useState(false)
   const { blocker } = useUnsavedChanges(personalDirty || passwordDirty)

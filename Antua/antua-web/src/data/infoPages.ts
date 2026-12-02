@@ -1,4 +1,4 @@
-/** Páginas institucionales del sitemap (Design/Antojarte_Plan_Proyecto.pdf §4). Las enlazan el footer y la Navbar. */
+/** Páginas institucionales del sitemap (Design/Antua_Plan_Proyecto.pdf §4). Las enlazan el footer y la Navbar. */
 export const infoPages = [
   { to: '/nosotros', label: 'Nosotros' },
   { to: '/preguntas-frecuentes', label: 'Preguntas frecuentes' },

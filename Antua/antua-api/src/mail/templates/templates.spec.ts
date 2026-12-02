@@ -26,7 +26,7 @@ const ORDER: OrderConfirmationData = {
   },
   etaDays: 3,
   onlinePayment: false,
-  link: 'https://antojarte.lan/pedido/42#t=abc123',
+  link: 'https://antua.lan/pedido/42#t=abc123',
   guest: true,
 };
 
@@ -54,16 +54,20 @@ describe('plantillas de correo', () => {
         'Total',
         'Av. 18 de Julio 1234, Montevideo (11200)',
         'Plazo estimado de entrega: 3 días.',
-        'https://antojarte.lan/pedido/42#t=abc123',
+        'https://antua.lan/pedido/42#t=abc123',
       ]) {
         expect(text).toContain(part);
       }
       // Montos en pesos uruguayos (el separador depende de Intl: se comprueba el número).
       expect(text).toMatch(/Total: .*1\.150/);
-      expect(html).toContain('https://antojarte.lan/pedido/42#t=abc123');
+      expect(html).toContain('https://antua.lan/pedido/42#t=abc123');
       expect(html).toContain('lang="es"');
-      // Sin imágenes remotas ni rastreadores.
-      expect(html).not.toMatch(/<img/i);
+      // Sin imágenes remotas ni rastreadores: toda imagen viaja adjunta (cid).
+      const sources = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)].map(
+        (m) => m[1],
+      );
+      expect(sources.length).toBeGreaterThan(0);
+      expect(sources.every((src) => src.startsWith('cid:'))).toBe(true);
     });
 
     it('escapa todo dato del cliente en el HTML', () => {
@@ -107,7 +111,7 @@ describe('plantillas de correo', () => {
         guest: false,
         discount: 0,
         couponCode: null,
-        link: 'https://antojarte.lan/cuenta/pedidos/42',
+        link: 'https://antua.lan/cuenta/pedidos/42',
       });
       expect(text).not.toContain('Descuento');
       expect(text).toContain('Mis pedidos');
@@ -136,7 +140,7 @@ describe('plantillas de correo', () => {
         orderId: 7,
         customerName: 'Ana',
         status: 'shipped',
-        link: 'https://antojarte.lan/cuenta/pedidos/7',
+        link: 'https://antua.lan/cuenta/pedidos/7',
       });
       expect(withAccount.html).toContain('Ver mi pedido');
     });
@@ -168,9 +172,44 @@ describe('plantillas de correo', () => {
       'https://a.test/r?token=t',
       60,
     );
-    expect(subject).toBe('Restablecé tu contraseña de Antojarte');
+    expect(subject).toBe('Restablecé tu contraseña de Antua');
     expect(text).toContain('https://a.test/r?token=t');
     expect(text).toContain('60 minutos');
     expect(html).toContain('href="https://a.test/r?token=t"');
+  });
+});
+
+describe('ilustraciones de los ítems en el correo de pedido', () => {
+  it('cada producto lleva su ilustración inline; uno desconocido, la genérica; sin repetir', () => {
+    const { html, attachments } = orderConfirmationMail({
+      ...ORDER,
+      items: [
+        {
+          name: 'Clásica con chips',
+          slug: 'seed-clasica-chips',
+          quantity: 1,
+          unitPrice: 350,
+        },
+        {
+          name: 'Otra caja',
+          slug: 'seed-clasica-chips',
+          quantity: 2,
+          unitPrice: 350,
+        },
+        { name: 'Producto borrado', slug: null, quantity: 1, unitPrice: 400 },
+      ],
+    });
+    expect(attachments?.map((a) => a.cid)).toEqual([
+      'ilustracion-seed-clasica-chips@antua',
+      'ilustracion-generica@antua',
+    ]);
+    expect(html.match(/src="cid:ilustracion-/g)).toHaveLength(3);
+    for (const image of attachments ?? []) {
+      expect(image.content.subarray(0, 4).toString('hex')).toBe('89504e47');
+    }
+    // Decorativas: el nombre del producto está al lado.
+    expect(html).toMatch(
+      /<img src="cid:ilustracion-[^"]+" width="48" height="48" alt=""/,
+    );
   });
 });

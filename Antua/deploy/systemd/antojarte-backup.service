@@ -1,4 +1,4 @@
-# Respaldo de Antojarte (base + imágenes subidas). Lo dispara antojarte-backup.timer.
+# Respaldo de Antua (base + imágenes subidas). Lo dispara antojarte-backup.timer.
 #
 # Instalación (docs/despliegue.md, "Respaldos automáticos"):
 #   sudo cp deploy/systemd/antojarte-backup.{service,timer} /etc/systemd/system/
@@ -7,7 +7,7 @@
 #
 # Ajustá las rutas si clonaste el repo en otro lugar que /opt/antojarte.
 [Unit]
-Description=Respaldo diario de Antojarte (MySQL e imágenes subidas)
+Description=Respaldo diario de Antua (MySQL e imágenes subidas)
 Requires=docker.service
 After=docker.service
 

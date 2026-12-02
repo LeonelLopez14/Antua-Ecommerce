@@ -7,9 +7,12 @@ import {
   TEXT_FOOTER,
   type RenderedMail,
 } from './layout';
+import { itemIllustrations } from './item-illustrations';
 
 export interface OrderMailItem {
   name: string;
+  /** Para la ilustración. null si el producto ya no existe: se usa la genérica. */
+  slug?: string | null;
   quantity: number;
   /** Precio unitario del snapshot del pedido (no el de hoy). */
   unitPrice: number;
@@ -70,10 +73,11 @@ export function orderConfirmationMail(
     : 'También lo ves en tu cuenta, en Mis pedidos.';
   const address = `${data.address.street}, ${data.address.city} (${data.address.postalCode})`;
 
+  const pictures = itemIllustrations(data.items.map((item) => item.slug));
   const rows = data.items
     .map(
-      (item) =>
-        `<tr><td class="line" style="padding:8px 0;border-bottom:1px solid #E4E1EC">${escapeHtml(item.name)}<br><span class="muted" style="font-size:14px;color:#5A5855">${item.quantity} × ${formatMoney(item.unitPrice)}</span></td><td class="line" align="right" style="padding:8px 0;border-bottom:1px solid #E4E1EC;white-space:nowrap">${formatMoney(item.quantity * item.unitPrice)}</td></tr>`,
+      (item, i) =>
+        `<tr><td class="line" style="padding:8px 0;border-bottom:1px solid #E4E1EC"><img src="cid:${pictures.cids[i]}" width="48" height="48" alt="" style="float:left;margin:0 12px 0 0;border:0;border-radius:12px">${escapeHtml(item.name)}<br><span class="muted" style="font-size:14px;color:#5A5855">${item.quantity} × ${formatMoney(item.unitPrice)}</span></td><td class="line" align="right" style="padding:8px 0;border-bottom:1px solid #E4E1EC;white-space:nowrap">${formatMoney(item.quantity * item.unitPrice)}</td></tr>`,
     )
     .join('');
   const total = (label: string, amount: string, strong = false) =>
@@ -135,5 +139,5 @@ export function orderConfirmationMail(
     TEXT_FOOTER,
   ].join('\n');
 
-  return { subject, text, html };
+  return { subject, text, html, attachments: pictures.attachments };
 }

@@ -95,7 +95,7 @@ test('checkout completo solo con teclado, con el foco en el título de cada paso
   await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')
 
   const fields: [string, string][] = [
-    ['Email', 'seed.teclado@antojarte.example'],
+    ['Email', 'seed.teclado@antua.example'],
     ['Nombre y apellido', 'Prueba Teclado'],
     ['Teléfono', '099 123 456'],
     ['Calle y número', 'Av. 18 de Julio 1234'],
@@ -168,7 +168,9 @@ test('zoom al 200 % y texto agrandado: sin scroll horizontal ni contenido cortad
   }
 })
 
-test('prefers-reduced-motion: sin pin del hero ni flotación', async ({ page }) => {
+test('prefers-reduced-motion: sin pin del paquete, sin 3D, composición estática', async ({ page }) => {
+  // Playwright no tiene GPU: se fuerza el 3D para comparar con y sin movimiento reducido.
+  await page.addInitScript(() => localStorage.setItem('antua.force3d', '1'))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   await expect(page.locator('.pin-spacer')).toHaveCount(1)
@@ -176,10 +178,11 @@ test('prefers-reduced-motion: sin pin del hero ni flotación', async ({ page }) 
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.locator('.pin-spacer')).toHaveCount(0)
-  // Con movimiento reducido, solo el poster: la escena 3D (y su chunk) no se carga.
+  // Con movimiento reducido, el paquete abierto en SVG: la escena 3D (y su chunk) no se carga.
   await page.waitForTimeout(2500)
-  await expect(page.locator('[data-hero-stage] canvas')).toHaveCount(0)
-  await expect(page.locator('[data-hero-stage] img')).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('section[aria-labelledby="hero-title"] svg[aria-hidden="true"]').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Saltar la animación' })).toHaveCount(0)
 })
 
 test('prefers-color-scheme: oscuro aplica color-scheme y theme-color', async ({ page }) => {
@@ -189,20 +192,21 @@ test('prefers-color-scheme: oscuro aplica color-scheme y theme-color', async ({ 
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(21, 21, 21)')
 })
 
-test('Home sin WebGL: se ve el poster de la galleta, sin errores', async ({ baseURL }) => {
+test('Home sin WebGL: composición estática, sin errores', async ({ baseURL }) => {
   const browser = await chromium.launch({ args: ['--disable-3d-apis', '--disable-webgl'] })
   const page = await browser.newPage()
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  // Aunque se fuerce el 3D, sin contexto WebGL tiene que caer a la composición estática.
+  await page.addInitScript(() => localStorage.setItem('antua.force3d', '1'))
   await page.goto(`${baseURL}/`)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.waitForTimeout(2500)
   expect(await page.locator('canvas').count()).toBe(0)
-  // El poster cargó de verdad (no una imagen rota) y no hay botón de pausa (no hay animación).
-  const poster = page.locator('[data-hero-stage] img')
-  await expect(poster).toBeVisible()
-  expect(await poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
-  await expect(page.getByRole('button', { name: /animación de la galleta/ })).toHaveCount(0)
+  expect(await page.locator('.pin-spacer').count()).toBe(0)
+  await expect(page.locator('section[aria-labelledby="hero-title"] svg[aria-hidden="true"]').first()).toBeVisible()
+  // Sin animación no hay botón de pausa.
+  await expect(page.getByRole('button', { name: /animación del paquete/ })).toHaveCount(0)
   expect(errors).toEqual([])
   await browser.close()
 })

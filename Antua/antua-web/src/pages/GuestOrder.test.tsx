@@ -14,7 +14,7 @@ const order: Order = {
   id: 12,
   status: 'pending',
   paymentStatus: 'pending',
-  guestEmail: 'ana@antojarte.example',
+  guestEmail: 'ana@antua.example',
   createdAt: '2026-11-20T15:00:00Z',
   shipping: { fullName: 'Ana Pérez', phone: '099', street: 'Av. 18 de Julio 1234', city: 'Montevideo', postalCode: '11200' },
   couponCode: null,

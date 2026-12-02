@@ -247,7 +247,7 @@ export default function Checkout() {
 
   usePageMeta(
     placedOrder ? `Pedido #${placedOrder.id} confirmado` : `Checkout: ${CHECKOUT_STEPS[step - 1] ?? ''}`,
-    'Finalizá tu compra en Antojarte: dirección, envío y confirmación. No hace falta una cuenta.',
+    'Finalizá tu compra en Antua: dirección, envío y confirmación. No hace falta una cuenta.',
   )
 
   // ---- Resumen (idéntico en los 4 pasos) ----
@@ -266,6 +266,7 @@ export default function Checkout() {
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       imageUrl: item.product?.imageUrl ?? null,
+      slug: item.product?.slug ?? null,
     }))
     totals = summary
     couponCode = cart.couponCode

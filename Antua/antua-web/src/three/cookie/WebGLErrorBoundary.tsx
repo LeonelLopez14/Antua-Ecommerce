@@ -3,6 +3,8 @@ import { Component, type ReactNode } from 'react'
 interface Props {
   fallback: ReactNode
   children: ReactNode
+  /** Avisa al padre (por ejemplo, para que la Home pase a la composición estática). */
+  onError?: () => void
 }
 
 interface State {
@@ -15,6 +17,10 @@ export class WebGLErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onError?.()
   }
 
   render() {

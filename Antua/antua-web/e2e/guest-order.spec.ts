@@ -14,7 +14,7 @@ async function placeGuestOrder(request: APIRequestContext) {
   const res = await request.post(`${API}/orders`, {
     headers: { 'X-Guest-Token': guestToken },
     data: {
-      guest_email: `e2e.enlace.${Date.now()}@antojarte.example`,
+      guest_email: `e2e.enlace.${Date.now()}@antua.example`,
       shipping_full_name: 'Invitada E2E',
       shipping_phone: '099 123 456',
       shipping_street: 'Av. 18 de Julio 1234',

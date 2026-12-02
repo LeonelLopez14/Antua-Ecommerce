@@ -26,7 +26,7 @@ const COMMAND = DEMO ? 'pnpm seed:demo:clean --yes' : 'pnpm seed:clean --yes';
 const PREFIX = DEMO ? 'demo-' : 'seed-';
 const SEED_PRODUCTS = `SELECT id FROM products WHERE slug LIKE '${PREFIX}%'`;
 const SEED_VARIANTS = `SELECT id FROM product_variants WHERE productId IN (${SEED_PRODUCTS})`;
-// Seed: las cuentas de @antojarte.example y las viejas de @antua.test. Demo: las demo.* (ver seed-accounts.ts).
+// Seed: las cuentas de @antua.example y las viejas de @antua.test. Demo: las demo.* (ver seed-accounts.ts).
 const SEED_USERS = `SELECT id FROM users WHERE ${DEMO ? DEMO_USERS_WHERE : SEED_USERS_WHERE}`;
 const SEED_COUPONS = `SELECT id FROM coupons WHERE code LIKE '${DEMO ? 'DEMO' : 'SEED'}%'`;
 

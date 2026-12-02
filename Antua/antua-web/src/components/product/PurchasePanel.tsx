@@ -107,7 +107,12 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
       {product.variants.length > 0 ? (
         <div className="mt-6 flex flex-col gap-6">
           {product.variants.length > 1 && (
-            <VariantPicker variants={product.variants} selectedId={variant?.id ?? null} onSelect={selectVariant} />
+            <VariantPicker
+              variants={product.variants}
+              selectedId={variant?.id ?? null}
+              onSelect={selectVariant}
+              illustration={{ slug: product.slug, tags: product.tags.map((tag) => tag.slug) }}
+            />
           )}
 
           {!soldOut && (

@@ -44,7 +44,7 @@ describe('XSS almacenado', () => {
       status: 'pending',
       allowedTransitions: [],
       payment: { status: 'pending', expires_at: null, attempts: [] },
-      contact: { email: 'cliente@antojarte.example', isGuest: true, userId: null, name: PAYLOADS[0], phone: '099' },
+      contact: { email: 'cliente@antua.example', isGuest: true, userId: null, name: PAYLOADS[0], phone: '099' },
       shipping: { full_name: PAYLOADS[0], street: PAYLOADS[1], city: PAYLOADS[2], postal_code: '11000', eta_days: 3 },
       items: [{ id: 1, product_name: PAYLOADS[3], variant: null, unit_price: 100, quantity: 1 }],
       coupon: null,

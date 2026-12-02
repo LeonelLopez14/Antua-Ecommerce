@@ -1,4 +1,4 @@
-# Antojarte
+# Antua
 
 [Versión en español](README.md)
 
@@ -13,12 +13,12 @@ An online shop for homemade cookies, built end to end as a practice project:
 
 The interface is in Spanish (Uruguay).
 
-> **Practice project.** The "Antojarte" brand, the products, prices and reviews are examples. It is not a real shop and it does not charge anything.
+> **Practice project.** The "Antua" brand, the products, prices and reviews are examples. It is not a real shop and it does not charge anything.
 
 | | |
 |---|---|
-| ![Home with the 3D cookie](Antua/antua-web/docs/media/home.jpg) | ![Shop with filters](Antua/antua-web/docs/media/tienda.jpg) |
-| **Home.** A 3D cookie (Three.js) over a still image that loads instantly | **Shop.** Category and price filters, kept in the URL |
+| ![Home with the Antua package](Antua/antua-web/docs/media/home.jpg) | ![Shop with filters](Antua/antua-web/docs/media/tienda.jpg) |
+| **Home.** A 3D package (Three.js) that tears open as you scroll; without WebGL or with reduced motion, the same scene in SVG | **Shop.** Category and price filters, kept in the URL |
 | ![Product page](Antua/antua-web/docs/media/ficha.jpg) | ![Cart](Antua/antua-web/docs/media/carrito.jpg) |
 | **Product page.** x1/x6/x12 variants, allergens and reviews | **Cart.** Side drawer with coupons; the server computes every amount |
 | ![Checkout](Antua/antua-web/docs/media/checkout.jpg) | ![Admin panel](Antua/antua-web/docs/media/panel.jpg) |
@@ -61,8 +61,8 @@ flowchart LR
 Requirements: **Node.js 24**, **pnpm 10** (`npm i -g pnpm@10`) and **Docker**.
 
 ```bash
-git clone <this-repo-url> antojarte
-cd antojarte/Antua
+git clone <this-repo-url> antua
+cd antua/Antua
 pnpm install
 
 # Local configuration. The examples already work together; for anything beyond a quick try,
@@ -80,10 +80,10 @@ pnpm dev                                     # shop: http://localhost:5173 · AP
 In PowerShell, the seed line is `$env:DEMO_PASSWORD='Demo2026!'; pnpm seed:demo`.
 
 Then:
-- **Demo account:** sign in as `demo.cliente@antojarte.example` with the password you chose.
+- **Demo account:** sign in as `demo.cliente@antua.example` with the password you chose.
 - **Sample coupon:** `DEMO10`.
 - **Payments:** simulated.
-- **Admin panel:** add `DEMO_ADMIN_PASSWORD='…'` to the seed command and open `/admin` as `demo.admin@antojarte.example`.
+- **Admin panel:** add `DEMO_ADMIN_PASSWORD='…'` to the seed command and open `/admin` as `demo.admin@antua.example`.
 - **Remove the demo data:** `pnpm seed:demo:clean --yes`.
 
 Variations:
@@ -133,7 +133,7 @@ The Phase 16 review backs every claim with evidence (a test, a request or a tool
 ## Known limitations
 
 - **Simulated payments.** The Mercado Pago Checkout Pro integration is built and tested with simulated signatures, but there are no credentials: no payment is real. It only accepts test credentials ([how to try it](Antua/antua-web/docs/mercadopago-prueba.md), Spanish).
-- **Example brand and copy.** "Antojarte" is fictional. The contact address (`contacto@antojarte.example`) does not exist, and the legal pages have not been reviewed by a lawyer.
+- **Example brand and copy.** "Antua" is fictional. The contact address (`contacto@antua.example`) does not exist, and the legal pages have not been reviewed by a lawyer.
 - **No SSR.** It is a single-page app: search engines get `sitemap.xml`, `robots.txt` and structured data, but the content is rendered in the browser.
 - **No email verification.** Accounts do not confirm their email. That is why a guest order is never linked by email, only with its token, and why sign-up says when an email is already registered (see seguridad.md).
 - **The session token lives in `localStorage`.** The mitigations are tested; the cookie alternative is documented and pending a decision.

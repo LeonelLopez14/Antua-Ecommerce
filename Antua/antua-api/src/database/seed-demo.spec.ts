@@ -66,7 +66,7 @@ describe('seed:demo', () => {
     for (const product of data.products)
       expect(product.slug).toMatch(/^demo-[a-z0-9-]+$/);
     expect(data.coupon.code).toMatch(/^DEMO/);
-    expect(data.customer.email).toMatch(/^demo\.[a-z]+@antojarte\.example$/);
+    expect(data.customer.email).toMatch(/^demo\.[a-z]+@antua\.example$/);
     for (const review of data.reviews)
       expect(review.author).toContain('(ejemplo)');
     expect(
@@ -77,12 +77,12 @@ describe('seed:demo', () => {
   });
 
   it('cada producto tiene su ilustración propia, sin scripts', () => {
-    const dir = join(__dirname, '../../../antua-web/public/demo/productos');
+    const dir = join(__dirname, '../../../antua-web/public/ilustraciones');
     for (const product of data.products) {
       const file = join(dir, `${product.slug}.svg`);
       expect(existsSync(file)).toBe(true);
+      // La ilustración de la marca (src/illustrations/), exportada con pnpm assets:ilustraciones.
       const svg = readFileSync(file, 'utf8');
-      expect(svg).toContain('Imagen de ejemplo');
       expect(svg).not.toMatch(/<script|on[a-z]+=|href=|xlink/i);
       expect(Buffer.byteLength(svg)).toBeLessThan(12_000);
     }

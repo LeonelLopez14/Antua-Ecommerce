@@ -19,7 +19,7 @@ const description = () => document.querySelector<HTMLMetaElement>('meta[name="de
 
 describe('páginas institucionales (docs/contenido-sitio.md)', () => {
   it.each([
-    [About, 'Galletas hechas para darte un gustito', 'Conocé Antojarte'],
+    [About, 'Galletas hechas para darte un gustito', 'Conocé Antua'],
     [Faq, 'Preguntas frecuentes', 'Respuestas sobre pedidos'],
     [Contact, 'Contacto', 'Respondemos en 1 o 2 días hábiles'],
     [Terms, 'Términos y condiciones', 'Condiciones de uso'],
@@ -27,7 +27,7 @@ describe('páginas institucionales (docs/contenido-sitio.md)', () => {
   ] as const)('%o: título, meta description y sin marcas de provisorio', (Page, h1, desc) => {
     renderPage(Page)
     expect(screen.getByRole('heading', { level: 1, name: h1 })).toBeInTheDocument()
-    expect(document.title).toBe(`${h1} · Antojarte`)
+    expect(document.title).toBe(`${h1} · Antua`)
     expect(description()).toContain(desc)
     expect(document.body.textContent).not.toMatch(/provisorio|\.com\.ar/i)
   })
@@ -58,6 +58,6 @@ describe('páginas institucionales (docs/contenido-sitio.md)', () => {
   it('Contacto: solo datos de contacto, sin formulario, con el correo de ejemplo', () => {
     renderPage(Contact)
     expect(document.querySelector('form')).toBeNull()
-    expect(screen.getByRole('link', { name: 'contacto@antojarte.example' })).toHaveAttribute('href', 'mailto:contacto@antojarte.example')
+    expect(screen.getByRole('link', { name: 'contacto@antua.example' })).toHaveAttribute('href', 'mailto:contacto@antua.example')
   })
 })

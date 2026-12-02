@@ -7,11 +7,11 @@ export default function About() {
   return (
     <ContentPage
       title="Galletas hechas para darte un gustito"
-      description="Conocé Antojarte: galletas caseras artesanales, con opciones sin gluten, veganas y sin azúcar, hechas en tandas chicas."
+      description="Conocé Antua: galletas caseras artesanales, con opciones sin gluten, veganas y sin azúcar, hechas en tandas chicas."
       footnote={FICTIONAL_BRAND_NOTE}
     >
       <p>
-        <span translate="no">Antojarte</span> nació en una cocina de barrio, con una idea simple: que todas las personas puedan darse el gusto de una buena
+        <span translate="no">Antua</span> nació en una cocina de barrio, con una idea simple: que todas las personas puedan darse el gusto de una buena
         galleta, sin importar qué comen.
       </p>
       <p>

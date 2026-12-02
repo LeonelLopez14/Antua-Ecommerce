@@ -16,7 +16,12 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
 
   return (
     <article className="group relative flex h-full flex-col rounded-card bg-bg p-6 shadow-soft transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift focus-within:shadow-lift motion-reduce:hover:translate-y-0 dark:bg-dark-card dark:shadow-none dark:hover:shadow-dark-float">
-      <ProductImage url={image?.url ?? null} priority={priority} className="aspect-square" />
+      <ProductImage
+        url={image?.url ?? null}
+        priority={priority}
+        illustration={{ slug: product.slug, tags: product.tags.map((tag) => tag.slug) }}
+        className="aspect-square"
+      />
 
       {product.tags.length > 0 && (
         <ul aria-label="Etiquetas" className="mt-4 flex flex-wrap gap-2">

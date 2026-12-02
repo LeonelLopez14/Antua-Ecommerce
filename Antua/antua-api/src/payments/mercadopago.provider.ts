@@ -37,7 +37,7 @@ export class MercadoPagoProvider implements PaymentProvider {
         items: [
           {
             id: toExternalReference(orderId),
-            title: `Pedido #${orderId} de Antojarte`,
+            title: `Pedido #${orderId} de Antua`,
             quantity: 1,
             unit_price: total,
             currency_id: currency,

@@ -5,10 +5,13 @@ import { ProductImage } from './ProductImage'
 interface ProductGalleryProps {
   images: ProductImageType[]
   productName: string
+  /** Para la ilustración, si no hay fotos. */
+  productSlug: string
+  tagSlugs: string[]
 }
 
 /** Imagen principal + miniaturas (a la izquierda en escritorio, debajo en mobile). Sin 3D. */
-export function ProductGallery({ images, productName }: ProductGalleryProps) {
+export function ProductGallery({ images, productName, productSlug, tagSlugs }: ProductGalleryProps) {
   const [selected, setSelected] = useState(0)
   const current = images[selected] ?? images[0]
 
@@ -21,6 +24,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
         height={800}
         priority
         surface="page"
+        illustration={{ slug: productSlug, tags: tagSlugs }}
         className="aspect-square w-full min-w-0 flex-1"
       />
 

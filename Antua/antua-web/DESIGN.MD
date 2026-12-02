@@ -1,4 +1,4 @@
-# DESIGN.md — Antojarte
+# DESIGN.md — Antua
 
 Sistema de diseño de un e-commerce de cookies caseras artesanales. Los agentes que generen UI deben leer este archivo antes de tocar estilos.
 
@@ -14,13 +14,13 @@ Stack: React + Vite + Tailwind CSS v4 + GSAP + Three.js (R3F/drei) + Zustand + A
 
 ## 1. Visual Theme & Atmosphere
 
-- **Marca:** Antojarte (alternativas evaluadas: Antua, Amtoja). Lema principal: "Hechas para darte un gustito." Otros: "Date un gustito, llevate un antojo" / "El gusto de darte un gusto". [D]
+- **Marca:** Antua (desde la Fase 18; antes se usó "Antojarte", y también se evaluó Amtoja). Lema principal: "Hechas para darte un gustito." Otros: "Date un gustito, llevate un antojo" / "El gusto de darte un gusto". [D]
 - **Propuesta:** cookies caseras artesanales, con opciones sin gluten, veganas y sin azúcar. Identidad cálida, natural y cercana. [D]
 - **Atmósfera:** crema cálida, marrón tostado de horno, verde salvia fresco. Formas muy redondeadas (pills y radios de 12 a 24 px), sombras suaves, movimiento breve y amable. [D]
 - **Modo claro es el principal; modo oscuro es el secundario.** [D]
 - **Voz de los textos:** voseo rioplatense ("¿No tenés cuenta? Registrate", "Al registrarte aceptás..."). [W]
 - **Categorías de producto:** Clásicas, Sin gluten, Veganas, Sin azúcar, De temporada, Packs / regalos. [D]
-- **3D solo en el hero de Home.** La ficha de producto usa fotos reales o ilustraciones, nunca el modelo 3D. [W]
+- **3D solo en el hero de Home.** La ficha de producto usa fotos reales o las ilustraciones propias del catálogo (sección 10), nunca el modelo 3D. [W]
 
 ## 2. Color Palette & Roles
 
@@ -123,7 +123,8 @@ Las dos familias están en Google Fonts. Cargar solo los pesos usados.
 - Fondo `#2E2D2C`, links, redes sociales, newsletter. **Conflicto a decidir:** la paleta lista "Footer" dentro de Superficies (`#F7F5FF`), pero el wireframe de Home lo dibuja oscuro. Este archivo sigue el wireframe. Texto sobre él en `#F7F5FF` (12,74:1). [P]
 
 ### Home [W]
-- **Hero:** título + subtítulo + CTA pill a la izquierda; modelo 3D (galleta o paquete) rotando con el scroll a la derecha. Al seguir el scroll, el bloque cambia de texto y aparece un mini carrusel 3D de paquetes. Implementado con GSAP ScrollTrigger y `pin` en una sola sección, no como dos rutas.
+- **Hero (desde la Fase 18):** un paquete de Antua en 3D que se rasga con el scroll. Las galletas salen en abanico y la cámara termina en la galleta protagonista. El texto va a la izquierda en escritorio y arriba en teléfonos (la escena, a la derecha o debajo) y cambia en tres capas: bienvenida con el h1 y los CTA, "Mirá lo que hay adentro." y "Una para cada antojo." con los CTA. Usa GSAP ScrollTrigger con `pin` y `scrub` en una sola sección. Detalle en `docs/guia-paquete-3d.md`; reglas de movimiento en la sección 10.
+- **Packs:** después del hero, "Elegí cuántas querés" con el carrusel de packs (estático, scroll horizontal nativo).
 - **Categorías rápidas:** franja `accent-secondary` con chips (Clásicas, Sin gluten, Veganas, Sin azúcar, Packs).
 - **Destacados / bestsellers:** grilla de cards sobre `surface`.
 - **Banner de ingredientes naturales / sin gluten:** bloque `accent-tertiary` con CTA.
@@ -202,6 +203,8 @@ Las dos familias están en Google Fonts. Cargar solo los pesos usados.
 
 **Don't**
 - No usar el modelo 3D fuera del hero de Home.
+- No usar fotos ni ilustraciones de terceros para los productos: cada tipo tiene su ilustración propia (sección 10).
+- No escribir "Antua" sin `translate="no"` dentro de una oración: el traductor del navegador la cambia.
 - No poner ingredientes, nutrición ni reviews detrás de tabs.
 - No agregar un selector de método de envío (es único y fijo).
 - No usar texto claro sobre `#D7A46A` ni usar `#A8B89A` como borde de un control: para eso está `border-control`.
@@ -268,9 +271,51 @@ Por defecto `dark:` sigue la preferencia del sistema. Para un toggle manual, def
 - "Implementá el drawer del carrito según la sección 4: overlay oscuro, ítems en `accent-secondary`, cupón, y subtotal con CTA fijos abajo. Animá con GSAP (slide + fade)."
 - "Revisá este componente contra `DESIGN.md`: tokens, radios, contraste y modo oscuro. Listá solo las desviaciones."
 
+## 10. Marca, ilustraciones y movimiento
+
+### Logo [D][P]
+- **Marca:** una galleta mordida con chips, más la palabra "Antua" en Playfair Display. Los trazos están en `src/brand/logoGeometry.ts` y son la única fuente: el componente, los favicons, la imagen para redes, los correos y el frente del paquete 3D salen de ahí.
+- **Variantes** (`<Logo variant>`):
+  - `full`: galleta y palabra. Para el header, los correos y las páginas de error.
+  - `mark`: solo la galleta. Para el favicon y lugares chicos.
+  - `mono`: un color, `currentColor`. Para el footer y fondos de color.
+- **Tema:** la galleta usa los mismos colores en claro y oscuro. La palabra va en `#2E2D2C` en claro y en `#F5F2E8` en oscuro.
+- **Nombre accesible del logo enlazado:** "Antua, ir al inicio".
+- **Archivos generados:** `pnpm assets:marca` regenera:
+  - `favicon.svg` y `favicon.ico`;
+  - los íconos de 192 y 512 y `apple-touch-icon`;
+  - la imagen para redes de 1200×630;
+  - el manifiesto;
+  - el logo de los correos.
+
+  No se editan a mano.
+
+### Ilustraciones de producto [P]
+- **Una ilustración propia por tipo de galleta**, con masa, borde, toppings y textura. El mapeo tipado está en `src/illustrations/cookieIllustrations.ts`, con el catálogo en `docs/catalogo-visual.md`.
+- **La presentación** cambia según la variante: suelta, bandeja de 6, caja de 12 o caja de regalo. Las etiquetas (sin gluten, vegana, sin azúcar) suman insignias.
+- **Un slug sin ilustración** muestra la genérica y lo avisa en desarrollo.
+- **Siempre decorativas** (`aria-hidden`): el nombre y las etiquetas están en el texto de al lado.
+- **Fondo:** un azulejo con los tonos de la categoría, con `accent-secondary` y `accent-tertiary` en claro y `dark-card` en oscuro.
+- **Se usan en:** cards, ficha, carrito, checkout, correos, estados vacíos, 404 y panel.
+- **Archivos generados:** `pnpm assets:ilustraciones` regenera `public/ilustraciones/` y las de los correos. En desarrollo, `/dev/ilustraciones` muestra todas juntas para revisarlas.
+
+### Movimiento con el scroll
+- **El scroll lo maneja la persona:** pin y scrub, nunca saltos automáticos ni scroll secuestrado. Todo es reversible: subir desanda la animación.
+- **Duración:** el recorrido fijo dura como máximo 3–4 pantallas (hoy 320 % en escritorio y 240 % en teléfonos).
+- **Textos:** van en HTML, no dentro del canvas, con un único h1 y nunca dos capas de texto del todo visibles a la vez.
+- **"Saltar la animación"** es lo primero que se enfoca en la sección.
+- **Los CTA principales** se ven desde el primer momento: la animación nunca es un paso obligatorio para comprar.
+- **Foco:** si llega a un enlace que todavía no se ve, se lleva el scroll hasta mostrarlo.
+- **Pausa:** el movimiento que no depende del scroll (la flotación) se puede pausar.
+- **Fallback:** con `prefers-reduced-motion`, sin WebGL por hardware o si el 3D falla, se muestra una composición estática equivalente, con el mismo contenido y los mismos enlaces.
+- **Carga y rendimiento:**
+  - El 3D se carga diferido y nunca en el JS inicial. Mientras tanto, un póster del mismo tamaño evita saltos de diseño.
+  - Se pausa fuera de pantalla y con la pestaña oculta.
+  - En teléfonos usa menos objetos y `dpr` 1.
+
 ## 11. Reglas de interfaz web (Vercel Web Interface Guidelines) [V]
 
-Resumen de las reglas del texto de Vercel que pegaste, aplicadas a Antojarte. Para auditar código: "revisá `<archivo>` contra la sección 11 de `DESIGN.md` y devolvé `archivo:línea - problema`, sin preámbulo".
+Resumen de las reglas del texto de Vercel que pegaste, aplicadas a Antua. Para auditar código: "revisá `<archivo>` contra la sección 11 de `DESIGN.md` y devolvé `archivo:línea - problema`, sin preámbulo".
 
 **Accesibilidad**
 - Botones solo con ícono (carrito, cuenta, cerrar, quitar ítem) llevan `aria-label`; los íconos decorativos de Lucide llevan `aria-hidden="true"`.
@@ -302,7 +347,7 @@ Resumen de las reglas del texto de Vercel que pegaste, aplicadas a Antojarte. Pa
 - Contenedores de texto con `truncate`, `line-clamp-*` o `break-words`; hijos de flex con `min-w-0`.
 - Resolver estados vacíos (carrito vacío, sin resultados) en vez de mostrar UI rota. Prever reviews cortas y larguísimas.
 - Etiquetas de botón específicas ("Agregar al carrito", no "Continuar"). Los errores dicen cómo arreglarlo.
-- La regla de Vercel de Title Case es para inglés: **no aplica** al español de Antojarte. Mantener el voseo de la sección 1.
+- La regla de Vercel de Title Case es para inglés: **no aplica** al español de Antua. Mantener el voseo de la sección 1.
 
 **Imágenes y rendimiento**
 - `<img>` con `width` y `height` explícitos (evita saltos de layout). `loading="lazy"` bajo el pliegue; imagen crítica del hero con `fetchpriority="high"`.
@@ -332,5 +377,6 @@ Resumen de las reglas del texto de Vercel que pegaste, aplicadas a Antojarte. Pa
 3. **Escala tipográfica, sombras, ancho máximo y breakpoints:** son propuestas `[P]`.
 4. ~~Borde de inputs y del botón secundario~~: resuelto en la Fase 15 con `border-control` (`#7E8A74`) y `dark-border-control` (`#8A8378`), ver sección 2.
 5. **Login social (Google):** pendiente de confirmar alcance.
-6. **Logo:** no está definido en el material.
+6. ~~Logo~~: resuelto en la Fase 18 (sección 10). Es una propuesta propia: si llega un logo definitivo, alcanza con cambiar `src/brand/logoGeometry.ts` y correr `pnpm assets:marca`.
+7. **Nombre "Antua" en infraestructura:** el proyecto de Compose, las imágenes, el usuario del servidor y las rutas en `/opt` y `/var/backups` siguen como "antojarte" (Fase 18). Renombrarlos cambia el nombre de los volúmenes de Docker y necesita una migración de datos planificada.
 7. **Panel de Admin:** fuera del mapa del sitio por ahora.
