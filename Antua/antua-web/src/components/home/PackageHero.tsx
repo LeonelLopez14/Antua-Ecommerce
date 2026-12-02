@@ -125,6 +125,7 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
   const [lowEnd] = useState(isLowEndDevice)
   const sectionRef = useRef<HTMLElement>(null)
   const introRef = useRef<HTMLDivElement>(null)
+  const introCallsRef = useRef<HTMLDivElement>(null)
   const middleRef = useRef<HTMLDivElement>(null)
   const finaleRef = useRef<HTMLDivElement>(null)
   const cueRef = useRef<HTMLParagraphElement>(null)
@@ -159,6 +160,8 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
           // Capas de texto: bienvenida, una frase mientras se abre y la presentación final.
           const layers = textLayers(p)
           fade(introRef.current, layers.intro, -24)
+          // Los enlaces de la bienvenida salen también del orden de tabulación al irse (el h1 se queda).
+          if (introCallsRef.current) introCallsRef.current.style.visibility = layers.intro < 0.01 ? 'hidden' : 'visible'
           fade(middleRef.current, layers.middle, 24, true)
           fade(finaleRef.current, layers.finale, 24)
           if (cueRef.current) cueRef.current.style.opacity = String(layers.intro)
@@ -200,7 +203,7 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
         </a>
 
         {/* Escena: en escritorio, a la derecha del texto (con el borde izquierdo difuminado); en teléfonos, debajo. */}
-        <div className="absolute inset-x-0 top-[30%] bottom-0 md:inset-y-0 md:right-0 md:left-[34%] md:mask-[linear-gradient(to_right,transparent,black_18%)]">
+        <div className="absolute inset-x-0 top-[40%] bottom-0 md:inset-y-0 md:right-0 md:left-[34%] md:mask-[linear-gradient(to_right,transparent,black_18%)]">
           <PackageArt
             variant="closed"
             className={`absolute top-1/2 left-1/2 h-[62%] max-h-150 w-auto -translate-1/2 transition-opacity duration-500 ease-out ${ready ? 'opacity-0' : 'opacity-100'}`}
@@ -243,6 +246,10 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
           {layer(
             <div className="max-w-md">
               <Intro headingId="hero-title" />
+              {/* Los enlaces están desde el principio: no hace falta recorrer la animación para comprar. */}
+              <div ref={introCallsRef}>
+                <Calls />
+              </div>
             </div>,
             introRef,
             'top-[6%] md:top-1/2 md:-translate-y-1/2',

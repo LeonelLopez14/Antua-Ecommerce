@@ -53,9 +53,18 @@ test('recorrido completo: sin errores, un único h1 y el enlace a la tienda al f
   expect(await opacity(page, 'Una para cada antojo.')).toBeGreaterThan(0.9)
   expect(await opacity(page, 'Hechas para darte un gustito.')).toBeLessThan(0.05)
 
-  await page.getByRole('link', { name: /Ver galletas/ }).first().click()
+  await page.getByRole('link', { name: /Ver galletas/ }).last().click()
   await expect(page).toHaveURL(/\/tienda\?categoria=clasicas/)
   expect(errors).toEqual([])
+})
+
+test('los enlaces a la tienda están desde el principio, sin recorrer la animación', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.pin-spacer')).toHaveCount(1)
+  const first = page.getByRole('link', { name: /Ver galletas/ }).first()
+  await expect(first).toBeInViewport()
+  await first.click()
+  await expect(page).toHaveURL(/\/tienda\?categoria=clasicas/)
 })
 
 test('es reversible: al volver arriba, el paquete y la bienvenida vuelven', async ({ page }) => {
@@ -111,7 +120,7 @@ test.describe('teclado', () => {
   test('el foco en los enlaces finales los muestra: nada enfocado queda invisible', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.pin-spacer')).toHaveCount(1)
-    const shop = page.getByRole('link', { name: /Ver galletas/ }).first()
+    const shop = page.getByRole('link', { name: /Ver galletas/ }).last()
     await shop.focus()
     await page.waitForTimeout(1500)
     expect(await opacity(page, 'Una para cada antojo.')).toBeGreaterThan(0.9)
