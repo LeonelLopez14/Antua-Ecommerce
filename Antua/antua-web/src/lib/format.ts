@@ -74,5 +74,24 @@ export function variantLabel(name: string): string {
 /** Plazo estimado de entrega: 1 → "Llega en aproximadamente 1 día". */
 export const shippingEtaLabel = (days: number): string => `Llega en aproximadamente ${days} ${days === 1 ? 'día' : 'días'}`
 
+/** Costo de envío para mostrar: 0 → "Gratis"; null (todavía no se sabe) → `pending`. */
+export const formatShipping = (amount: number | null, pending = 'A confirmar'): string =>
+  amount === null ? pending : amount === 0 ? 'Gratis' : formatPrice(amount)
+
+/**
+ * Aviso de envío gratis: cuánto falta para llegar al umbral. Es solo informativo (el envío lo
+ * decide el backend). null si no hay umbral, si ya se llegó o si el envío todavía no se conoce.
+ */
+export function freeShippingHint(summary: {
+  subtotal: number
+  discount: number
+  shipping: number | null
+  freeShippingFrom: number | null
+}): string | null {
+  if (summary.freeShippingFrom === null || !summary.shipping) return null
+  const missing = summary.freeShippingFrom - (summary.subtotal - summary.discount)
+  return missing > 0 ? `Te faltan ${formatPrice(missing)} para el envío gratis` : null
+}
+
 /** 1 → "1 galleta", 3 → "3 galletas". */
 export const galletas = (n: number): string => `${n} ${n === 1 ? 'galleta' : 'galletas'}`

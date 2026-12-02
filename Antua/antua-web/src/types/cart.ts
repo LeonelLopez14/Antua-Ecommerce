@@ -33,6 +33,8 @@ export interface ApiCartSummary {
   /** null = SHIPPING_FLAT_RATE no configurado en el backend. */
   shipping?: number | null
   total: number
+  /** Envío gratis desde este monto (SHIPPING_FREE_FROM). null = sin umbral. */
+  freeShippingFrom?: number | null
   /** Plazo estimado de entrega, en días. null = no configurado. */
   shippingEtaDays?: number | null
 }
@@ -60,6 +62,8 @@ export interface CartSummary {
   /** null: el envío todavía no está definido y se calcula en el checkout. */
   shipping: number | null
   total: number
+  /** Desde este monto (subtotal menos descuento) el envío es gratis. null: no hay umbral. */
+  freeShippingFrom: number | null
   /** Plazo estimado de entrega, en días. null: el backend no informa un plazo. */
   shippingEtaDays: number | null
 }

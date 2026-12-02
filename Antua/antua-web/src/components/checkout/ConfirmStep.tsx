@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertCircle } from 'lucide-react'
 import type { CheckoutForm } from '../../lib/checkoutForm'
 import type { OrderError } from '../../lib/orderMessages'
-import { formatPrice, variantLabel } from '../../lib/format'
+import { formatPrice, formatShipping, variantLabel } from '../../lib/format'
 import { useCartStore } from '../../stores/cartStore'
 import { Button } from '../ui/Button'
 import { ButtonLink } from '../ui/ButtonLink'
@@ -45,7 +45,7 @@ export function ConfirmStep({ form, email, shipping, placing, error, onPlace, pa
         </Recap>
         <Recap title="Envío" editTo="?paso=2">
           <p>
-            A domicilio · <span className="tabular-nums">{shipping === null ? 'a confirmar' : formatPrice(shipping)}</span>
+            A domicilio · <span className="tabular-nums">{formatShipping(shipping, 'a confirmar')}</span>
           </p>
         </Recap>
         {!payOnline && (

@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { formatPrice, shippingEtaLabel, variantLabel } from '../../lib/format'
+import { formatPrice, formatShipping, shippingEtaLabel, variantLabel } from '../../lib/format'
 import { ProductImage } from '../product/ProductImage'
 
 export interface SummaryLine {
@@ -109,12 +109,12 @@ export function SummaryDetails({ lines, couponCode, totals }: SummaryContentProp
           </>
         )}
         <dt>
-          Envío (tarifa fija)
+          Envío
           {totals.shippingEtaDays !== null && (
             <span className="block text-xs text-text-main/75 dark:text-dark-text-secondary">{shippingEtaLabel(totals.shippingEtaDays)}</span>
           )}
         </dt>
-        <dd className="text-right">{totals.shipping === null ? 'A confirmar' : formatPrice(totals.shipping)}</dd>
+        <dd className="text-right">{formatShipping(totals.shipping)}</dd>
         <dt className="mt-2 text-base font-bold">Total</dt>
         <dd className="mt-2 text-right text-lg font-bold text-accent-main dark:text-dark-accent-main">{formatPrice(totals.total)}</dd>
       </dl>
