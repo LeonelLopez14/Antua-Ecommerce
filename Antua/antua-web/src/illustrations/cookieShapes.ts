@@ -68,7 +68,7 @@ export interface SvgNode {
   attrs: Record<string, string | number>
   children?: SvgNode[]
   text?: string
-  part?: 'tile' | 'bite'
+  part?: 'tile' | 'bite' | 'deco'
 }
 
 export const VIEWBOX = '0 0 200 200'
@@ -425,7 +425,7 @@ export function buildIllustration(look: CookieLook, options: IllustrationOptions
   const nodes: SvgNode[] = []
   if (tile) nodes.push({ tag: 'rect', attrs: { width: 200, height: 200, rx: tileRadius, fill: tile }, part: 'tile' })
   // Círculo de fondo: decoración plana de la marca (no con la mordida, que va en esa esquina).
-  if (!bite) nodes.push({ tag: 'circle', attrs: { cx: 160, cy: 40, r: 26, fill: '#FFFFFF', opacity: 0.35 } })
+  if (!bite) nodes.push({ tag: 'circle', attrs: { cx: 160, cy: 40, r: 26, fill: '#FFFFFF', opacity: 0.35 }, part: 'deco' })
 
   if (presentation === 'x1' && gift) {
     nodes.push(...giftNodes(look))

@@ -59,6 +59,16 @@ describe('ilustraciones del catálogo', () => {
     expect(errors).not.toHaveBeenCalled()
   })
 
+  it('en modo oscuro, el fondo, la mordida y el círculo decorativo se adaptan (sin manchas grises)', () => {
+    const { container } = render(<CookieIllustration slug="seed-clasica-chips" />)
+    const svg = container.querySelector('svg')!
+    expect(svg.querySelector('rect')).toHaveClass('dark:fill-dark-card')
+    // El círculo blanco translúcido: sobre dark-card daría gris, en oscuro casi desaparece.
+    expect(svg.querySelector('circle[opacity="0.35"]')).toHaveClass('dark:opacity-[0.06]')
+    const bitten = render(<CookieIllustration slug="seed-clasica-chips" bite />).container
+    expect(bitten.querySelectorAll('[class~="dark:fill-dark-card"]').length).toBeGreaterThanOrEqual(3)
+  })
+
   it('un producto sin ilustración usa la genérica y lo avisa una vez en desarrollo', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const first = resolveIllustration({ slug: 'galleta-nueva', tags: ['clasicas'] })
