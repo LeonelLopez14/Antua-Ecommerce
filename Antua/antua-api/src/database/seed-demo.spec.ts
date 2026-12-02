@@ -84,7 +84,8 @@ describe('seed:demo', () => {
       // La ilustración de la marca (src/illustrations/), exportada con pnpm assets:ilustraciones.
       const svg = readFileSync(file, 'utf8');
       expect(svg).not.toMatch(/<script|on[a-z]+=|href=|xlink/i);
-      expect(Buffer.byteLength(svg)).toBeLessThan(12_000);
+      // Fase 19: borde tostado, banda dorada, granulado y brillo. La caja de regalo (tres galletas) es la más pesada, ~12 kB.
+      expect(Buffer.byteLength(svg)).toBeLessThan(16_000);
     }
   });
 
