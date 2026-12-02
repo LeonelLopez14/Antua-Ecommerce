@@ -97,7 +97,7 @@ Los textos van en español con voseo. 3D solo en el hero de Home.
 
 ### Fase 15
 - Bordes de controles: siempre `border-border-control` / `dark:border-dark-border-control` (3:1). `#A8B89A` es solo para rellenos y badges. `node qa/contrast.ts --check` y `e2e/control-contrast.spec.ts` lo verifican.
-- Home: poster `public/hero-cookie.webp` + escena 3D solo con WebGL por hardware. Si cambia el modelo o las luces, regenerar el poster con `qa/hero-poster.ts` y actualizar `POSTER_HEIGHT_RATIO`. `localStorage['antua.force3d']` es solo para esa herramienta y para `e2e/csp.spec.ts`.
+- Home: paquete 3D que se rasga con el scroll (`src/three/package/`, guía en `docs/guia-paquete-3d.md`), solo con WebGL por hardware; mientras carga, un póster SVG (`PackageArt`). Sin WebGL o con movimiento reducido, composición estática en SVG. `localStorage['antua.force3d']` es solo para tests y capturas (`e2e/home-paquete.spec.ts`, `e2e/csp.spec.ts`, `qa/package-captures.ts`).
 - Correos (API): plantillas en `src/mail/templates/` con `escapeHtml` en todo dato del cliente y `safeUrl` en los enlaces. Se envían después de la transacción con `OrderNotificationsService`, nunca dentro, y un fallo no puede romper el flujo.
 - Para trabajar sin tocar el entorno de desarrollo del usuario (API en `nest start --watch`), usar un git worktree aparte.
 

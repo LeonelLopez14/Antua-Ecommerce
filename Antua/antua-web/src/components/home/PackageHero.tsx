@@ -1,0 +1,286 @@
+import { lazy, Suspense, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react'
+import { gsap, useGSAP } from '../../lib/gsap'
+import { ScrollTrigger } from '../../lib/scrollTrigger'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
+import { useWebGLSupport } from '../../hooks/useWebGLSupport'
+import { useAfterLoadIdle } from '../../hooks/useAfterLoadIdle'
+import { usePageVisible } from '../../hooks/usePageVisible'
+import { useInView } from '../../hooks/useInView'
+import { useIsDarkTheme } from '../../hooks/useIsDarkTheme'
+import { isLowEndDevice } from '../../lib/deviceTier'
+import { categoryHref } from '../../data/categories'
+import { PACKAGE_STAGES, textLayers } from '../../three/package/packageTimeline'
+import { PACKAGE_SCROLL } from '../../three/package/packageConfig'
+import { WebGLErrorBoundary } from '../../three/cookie/WebGLErrorBoundary'
+import { ButtonLink } from '../ui/ButtonLink'
+import { iconButtonClasses } from '../ui/buttonStyles'
+import { PackageArt } from './PackageArt'
+
+// Three.js, R3F y la escena viajan en un chunk aparte: el texto de la Home no espera al 3D.
+const PackageScene = lazy(() => import('../../three/package/PackageScene'))
+
+/** Suavizado del scrub, en segundos: el progreso sigue al scroll con un pequeño retraso. */
+const SCRUB = 0.6
+/** Id del contenido que sigue: destino del enlace "Saltar la animación". */
+const AFTER_HERO_ID = 'despues-del-paquete'
+
+const MOBILE_QUERY = '(max-width: 767px)'
+function useIsMobile(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const media = window.matchMedia(MOBILE_QUERY)
+      media.addEventListener('change', onChange)
+      return () => media.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false,
+  )
+}
+
+/** Texto principal: marca, propuesta y enlaces. Existe siempre en el DOM, con o sin animación. */
+function Intro({ headingId }: { headingId: string }) {
+  return (
+    <>
+      <p className="text-sm font-bold text-accent-main dark:text-dark-accent-main">
+        <span translate="no">Antua</span> · Galletas caseras
+      </p>
+      <h1 id={headingId} className="mt-3 font-display text-[clamp(2.4rem,5vw,4rem)] leading-[1.08] font-bold text-balance">
+        Hechas para darte un gustito.
+      </h1>
+      <p className="mt-4 max-w-md text-lg leading-relaxed text-text-main/85 dark:text-dark-text-secondary">
+        Horneamos en tandas chicas, con manteca de verdad. También hay opciones sin gluten, veganas y sin azúcar.
+      </p>
+    </>
+  )
+}
+
+function Calls({ onFocus }: { onFocus?: () => void }) {
+  return (
+    <div className="mt-8 flex flex-wrap gap-3" onFocus={onFocus}>
+      <ButtonLink to={categoryHref('clasicas')}>
+        Ver galletas
+        <ArrowRight aria-hidden="true" className="size-5" />
+      </ButtonLink>
+      <ButtonLink to={categoryHref('packs')} variant="secondary">
+        Ver packs
+      </ButtonLink>
+    </div>
+  )
+}
+
+/**
+ * Muestra u oculta una capa de texto: opacidad, un leve desplazamiento y clics solo si se ve.
+ * `hide` la saca también del árbol de accesibilidad cuando no se ve: solo para capas sin enlaces,
+ * porque la final tiene que seguir alcanzable con Tab (ver revealFinale).
+ */
+function fade(el: HTMLElement | null, opacity: number, offset: number, hide = false) {
+  if (!el) return
+  el.style.opacity = String(opacity)
+  el.style.transform = `translateY(${(1 - opacity) * offset}px)`
+  el.style.pointerEvents = opacity > 0.5 ? 'auto' : 'none'
+  if (hide) el.style.visibility = opacity < 0.01 ? 'hidden' : 'visible'
+}
+
+/**
+ * Composición estática: el paquete abierto con galletas (SVG, ilustraciones propias) y el contenido de
+ * siempre. Para prefers-reduced-motion, sin WebGL acelerado o si falla el 3D. Sin pin ni animación.
+ */
+function StaticHero() {
+  return (
+    <section aria-labelledby="hero-title" className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
+      <div>
+        <Intro headingId="hero-title" />
+        <Calls />
+      </div>
+      <PackageArt variant="open" className="mx-auto h-auto w-full max-w-md" />
+    </section>
+  )
+}
+
+/**
+ * Home: un paquete de Antua que se rasga con el scroll, deja salir las galletas y termina en la galleta
+ * protagonista. Sin secuestrar el scroll: la sección queda fija (pin) mientras dura el recorrido y el
+ * progreso maneja la escena (scrub); subir la desanda.
+ *
+ * - Los textos son HTML (seleccionables y accesibles), sincronizados con el progreso. Un único h1.
+ * - El 3D se carga diferido (chunk aparte), con un póster SVG del paquete en el mismo lugar mientras tanto.
+ * - Con prefers-reduced-motion, sin WebGL o si el 3D falla: composición estática (StaticHero).
+ * - Un enlace "Saltar la animación" al principio lleva al contenido que sigue.
+ */
+export function PackageHero() {
+  const reduced = usePrefersReducedMotion()
+  const webgl = useWebGLSupport()
+  const [failed, setFailed] = useState(false)
+
+  if (reduced || !webgl || failed) return <StaticHero />
+  return <AnimatedHero onFail={() => setFailed(true)} />
+}
+
+function AnimatedHero({ onFail }: { onFail: () => void }) {
+  const mobile = useIsMobile()
+  const dark = useIsDarkTheme()
+  const idle = useAfterLoadIdle()
+  const visible = usePageVisible()
+  const [lowEnd] = useState(isLowEndDevice)
+  const sectionRef = useRef<HTMLElement>(null)
+  const introRef = useRef<HTMLDivElement>(null)
+  const middleRef = useRef<HTMLDivElement>(null)
+  const finaleRef = useRef<HTMLDivElement>(null)
+  const cueRef = useRef<HTMLParagraphElement>(null)
+  const progress = useRef(0)
+  const triggerRef = useRef<ScrollTrigger | null>(null)
+  const inView = useInView(sectionRef)
+  const [ready, setReady] = useState(false)
+  // La flotación en reposo no para sola: WCAG 2.2.2 pide poder pausarla.
+  const [paused, setPaused] = useState(false)
+  const mount3D = idle && (inView || ready)
+
+  useGSAP(
+    () => {
+      const section = sectionRef.current
+      if (!section) return
+      const state = { value: 0 }
+      const tween = gsap.to(state, {
+        value: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: mobile ? PACKAGE_SCROLL.mobile : PACKAGE_SCROLL.desktop,
+          scrub: SCRUB,
+          pin: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        },
+        onUpdate: () => {
+          const p = state.value
+          progress.current = p
+          // Capas de texto: bienvenida, una frase mientras se abre y la presentación final.
+          const layers = textLayers(p)
+          fade(introRef.current, layers.intro, -24)
+          fade(middleRef.current, layers.middle, 24, true)
+          fade(finaleRef.current, layers.finale, 24)
+          if (cueRef.current) cueRef.current.style.opacity = String(layers.intro)
+        },
+      })
+      triggerRef.current = tween.scrollTrigger ?? null
+      return () => {
+        triggerRef.current = null
+      }
+    },
+    { scope: sectionRef, dependencies: [mobile] },
+  )
+
+  /**
+   * Teclado: si el foco llega a los botones finales antes de que se vean, se lleva el scroll al final
+   * del recorrido. Nada queda enfocado sin verse.
+   */
+  const revealFinale = useCallback(() => {
+    const trigger = triggerRef.current
+    if (trigger && progress.current < PACKAGE_STAGES.finale.end - 0.02) window.scrollTo({ top: trigger.end })
+  }, [])
+
+  const handleReady = useCallback(() => setReady(true), [])
+
+  const layer = (children: ReactNode, ref: React.Ref<HTMLDivElement>, extra: string) => (
+    <div ref={ref} className={`absolute z-10 px-4 sm:px-6 ${extra}`}>
+      {children}
+    </div>
+  )
+
+  return (
+    <>
+      <section ref={sectionRef} aria-labelledby="hero-title" className="relative h-svh min-h-150 overflow-hidden">
+        <a
+          href={`#${AFTER_HERO_ID}`}
+          className="absolute top-3 left-3 z-30 -translate-y-24 rounded-full bg-accent-main px-5 py-3 font-bold text-bg transition-transform duration-200 focus-visible:translate-y-0 dark:bg-dark-accent-main dark:text-dark-bg"
+        >
+          Saltar la animación
+        </a>
+
+        {/* Escena: en escritorio, a la derecha del texto (con el borde izquierdo difuminado); en teléfonos, debajo. */}
+        <div className="absolute inset-x-0 top-[30%] bottom-0 md:inset-y-0 md:right-0 md:left-[34%] md:mask-[linear-gradient(to_right,transparent,black_18%)]">
+          <PackageArt
+            variant="closed"
+            className={`absolute top-1/2 left-1/2 h-[62%] max-h-150 w-auto -translate-1/2 transition-opacity duration-500 ease-out ${ready ? 'opacity-0' : 'opacity-100'}`}
+          />
+          {mount3D && (
+            <WebGLErrorBoundary fallback={null} onError={onFail}>
+              <Suspense fallback={null}>
+                <PackageScene
+                  className="absolute inset-0"
+                  progress={progress}
+                  active={inView && visible}
+                  mobile={mobile}
+                  dark={dark}
+                  floating={!paused}
+                  lowEnd={lowEnd}
+                  onReady={handleReady}
+                />
+              </Suspense>
+            </WebGLErrorBoundary>
+          )}
+          {!ready && (
+            <p role="status" className="absolute bottom-6 left-1/2 -translate-x-1/2 text-sm text-text-main/70 dark:text-dark-text-secondary">
+              {mount3D ? 'Cargando el paquete…' : ''}
+            </p>
+          )}
+          {ready && (
+            <button
+              type="button"
+              aria-pressed={paused}
+              aria-label={paused ? 'Reanudar la animación del paquete' : 'Pausar la animación del paquete'}
+              onClick={() => setPaused((p) => !p)}
+              className={`${iconButtonClasses()} absolute right-3 bottom-3 z-20 bg-surface/80 text-text-main dark:bg-dark-surface/80 dark:text-dark-text-main`}
+            >
+              {paused ? <Play aria-hidden="true" className="size-5" /> : <Pause aria-hidden="true" className="size-5" />}
+            </button>
+          )}
+        </div>
+
+        <div className="relative mx-auto h-full max-w-7xl">
+          {layer(
+            <div className="max-w-md">
+              <Intro headingId="hero-title" />
+            </div>,
+            introRef,
+            'top-[6%] md:top-1/2 md:-translate-y-1/2',
+          )}
+          {layer(
+            <div className="max-w-md">
+              <p className="text-sm font-bold text-accent-main dark:text-dark-accent-main">Abrimos un paquete</p>
+              <p className="mt-3 font-display text-[clamp(2rem,4vw,3.25rem)] leading-[1.1] font-bold text-balance">
+                Mirá lo que hay adentro.
+              </p>
+            </div>,
+            middleRef,
+            'invisible top-[6%] opacity-0 md:top-1/2 md:-translate-y-1/2',
+          )}
+          {layer(
+            <div className="max-w-md">
+              <p className="text-sm font-bold text-accent-main dark:text-dark-accent-main">Recién salidas del horno</p>
+              <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.25rem)] leading-[1.1] font-bold text-balance">
+                Una para cada antojo.
+              </h2>
+              <p className="mt-4 text-lg leading-relaxed text-text-main/85 dark:text-dark-text-secondary">
+                Clásicas, sin gluten, veganas y sin azúcar. Sueltas, en caja de 6 o de 12.
+              </p>
+              <Calls onFocus={revealFinale} />
+            </div>,
+            finaleRef,
+            'top-[6%] opacity-0 md:top-1/2 md:-translate-y-1/2',
+          )}
+          <p
+            ref={cueRef}
+            className="absolute bottom-6 left-4 z-10 flex items-center gap-2 text-sm font-bold sm:left-6 md:bottom-10"
+          >
+            <ArrowDown aria-hidden="true" className="size-5 motion-safe:animate-bounce" />
+            Bajá para abrir el paquete
+          </p>
+        </div>
+      </section>
+      <div id={AFTER_HERO_ID} tabIndex={-1} className="outline-none" />
+    </>
+  )
+}

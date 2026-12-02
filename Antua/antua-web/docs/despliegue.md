@@ -105,7 +105,7 @@ Caddy es un servidor web que consigue y renueva certificados HTTPS solo. Hace ci
    - `/api/*` → la API (sin el prefijo: `/api/products` llega como `/products`).
    - `/assets/*` → archivos de Vite. Si no existe uno, da 404, nunca `index.html` (si no, el navegador lo leería como JavaScript).
    - `/sitemap.xml` y `/robots.txt` → la API, que los arma con `PUBLIC_URL` y los productos activos.
-   - Todo lo demás → el archivo si existe (`favicon.svg`, `theme-init.js`, `hero-cookie.webp`) o, si no, `index.html`. Ese es el **fallback de SPA**: `/tienda` o `/cuenta/pedidos` las resuelve React.
+   - Todo lo demás → el archivo si existe (`favicon.svg`, `theme-init.js`, `ilustraciones/*.svg`) o, si no, `index.html`. Ese es el **fallback de SPA**: `/tienda` o `/cuenta/pedidos` las resuelve React.
 2. **HTTPS**, en dos modos (ver [paso 4](#4-https)).
 3. **Cabeceras de seguridad** en las páginas:
 

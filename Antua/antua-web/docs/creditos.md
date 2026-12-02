@@ -37,7 +37,7 @@ Qué obligan las permisivas: conservar el aviso de copyright y la licencia **en 
 
 - [Three.js](https://threejs.org) 0.185.1, **MIT**. `@react-three/fiber` 9.6.1 y `@react-three/drei` 10.7.7, **MIT**.
 - `drei` trae dependencias Apache-2.0 (Draco, Rapier, MediaPipe). Apache-2.0 es permisiva; pide conservar el aviso y la licencia y, si hay un archivo `NOTICE`, mantenerlo.
-- La galleta 3D es **geometría propia** (procedural, `src/three/cookie/`). No hay modelos ni texturas de terceros. El poster `public/hero-cookie.webp` es una captura de esa misma escena (`qa/hero-poster.ts`).
+- La galleta 3D es **geometría propia** (procedural, `src/three/cookie/`). No hay modelos ni texturas de terceros. El paquete 3D de la Home también es geometría propia (`src/three/package/`) y su frente es una textura dibujada en un canvas con el logo (sin imágenes externas). El póster mientras carga es un SVG propio (`PackageArt`).
 
 ## Animación: GSAP — revisar las condiciones
 

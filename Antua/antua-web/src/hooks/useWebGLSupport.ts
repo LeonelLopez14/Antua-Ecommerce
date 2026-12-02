@@ -5,7 +5,7 @@ let cached: boolean | null = null
 /** Renderers de WebGL por software: cada cuadro pasa por la CPU y traba la página. */
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i
 
-/** Solo para qa/hero-poster.ts (captura la escena en un Chromium sin GPU). Los visitantes no lo tienen. */
+/** Solo para tests y capturas (Playwright corre sin GPU: WebGL por software). Los visitantes no lo tienen. */
 function forced(): boolean {
   try {
     return localStorage.getItem('antua.force3d') === '1'

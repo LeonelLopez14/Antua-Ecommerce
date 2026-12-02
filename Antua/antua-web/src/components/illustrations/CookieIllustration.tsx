@@ -1,20 +1,7 @@
-import { createElement, useMemo, type ReactElement } from 'react'
-import { buildIllustration, VIEWBOX, type SvgNode } from '../../illustrations/cookieShapes'
+import { useMemo } from 'react'
+import { buildIllustration, VIEWBOX } from '../../illustrations/cookieShapes'
+import { toElement } from './svgNodes'
 import { resolveIllustration, type IllustrationInput } from '../../illustrations/cookieIllustrations'
-
-/** `stroke-width` → `strokeWidth`: React usa los nombres de propiedad del DOM. */
-const camel = (name: string) => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
-
-/** El fondo y la mordida toman el color de la tarjeta en modo oscuro (DESIGN.md §2). */
-const DARK_PART = 'dark:fill-dark-card'
-
-function toElement(node: SvgNode, key: number): ReactElement {
-  const props: Record<string, string | number> = { key }
-  for (const [name, value] of Object.entries(node.attrs)) props[camel(name)] = value
-  if (node.part) props.className = DARK_PART
-  const children = node.text ?? node.children?.map(toElement)
-  return createElement(node.tag, props, children)
-}
 
 export interface CookieIllustrationProps extends IllustrationInput {
   /** Azulejo de fondo sin redondear: cuando lo recorta un contenedor (ProductImage, radio 20 px). */
