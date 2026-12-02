@@ -1,10 +1,11 @@
-import { Suspense, useMemo, useRef, type MutableRefObject } from 'react'
+import { Suspense, useCallback, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
+import { PerformanceMonitor } from '@react-three/drei'
 import { Vector3, type Group, type PerspectiveCamera } from 'three'
 import { cookieConfig, type CookieConfig } from '../cookie/cookieConfig'
-import { CookieRig } from '../cookie/CookieRig'
 import { ProceduralCookie } from '../cookie/ProceduralCookie'
 import { COOKIE_LOOKS } from '../../illustrations/cookieIllustrations'
+import { FeaturedCookie, type FeaturedChoice } from './FeaturedCookie'
 import { PackageModel, type PlasticQuality } from './PackageModel'
 import { EMERGING_TYPES_DESKTOP, EMERGING_TYPES_MOBILE, packageConfig, packageConfigMobile } from './packageConfig'
 import { cookiePosition, fanSlots, insidePosition, packageFrame, type PackageFrame } from './packageTimeline'
@@ -31,9 +32,19 @@ interface SceneContentProps {
   dark: boolean
   floating: boolean
   quality: PlasticQuality
+  featured: FeaturedChoice
 }
 
-function SceneContent({ progress, mobile, dark, floating, quality }: SceneContentProps) {
+/** Solo en tests (antua.force3d): la cantidad de geometrías vivas, para detectar fugas al cambiar de galleta. */
+const exposeStats = (() => {
+  try {
+    return localStorage.getItem('antua.force3d') === '1'
+  } catch {
+    return false
+  }
+})()
+
+function SceneContent({ progress, mobile, dark, floating, quality, featured }: SceneContentProps) {
   const types = mobile ? EMERGING_TYPES_MOBILE : EMERGING_TYPES_DESKTOP
   // En vertical el abanico se cierra: con la apertura de escritorio, las de los costados quedan afuera.
   const slots = useMemo(() => fanSlots(types.length, mobile ? 0.95 : 1.55), [types.length, mobile])
@@ -51,6 +62,7 @@ function SceneContent({ progress, mobile, dark, floating, quality }: SceneConten
   const lastFov = useRef(0)
 
   useFrame((state) => {
+    if (exposeStats) (window as Window & { __antuaScene?: { geometries: number } }).__antuaScene = { geometries: state.gl.info.memory.geometries }
     const camera = state.camera as PerspectiveCamera
     const f = packageFrame(progress.current, types.length, slots)
     frame.current = f
@@ -101,10 +113,8 @@ function SceneContent({ progress, mobile, dark, floating, quality }: SceneConten
           visible={false}
         >
           {types[i] === 'protagonista' ? (
-            // La protagonista conserva su rig: inclinación y flotación de siempre.
-            <CookieRig config={c} floating={floating}>
-              <ProceduralCookie config={c} />
-            </CookieRig>
+            // El centro del abanico: la protagonista, o la que se elija en el selector.
+            <FeaturedCookie choice={featured} floating={floating} light={mobile} instant={false} />
           ) : (
             <group rotation={[c.tilt, 0, 0]}>
               <ProceduralCookie config={c} />
@@ -127,6 +137,8 @@ export interface PackageSceneProps {
   floating: boolean
   /** Equipo modesto: densidad de píxeles 1×. */
   lowEnd: boolean
+  /** Galleta del centro elegida en el selector del final. */
+  featured: FeaturedChoice
   onReady?: () => void
   className?: string
 }
@@ -141,19 +153,26 @@ function plasticQuality(mobile: boolean, lowEnd: boolean): PlasticQuality {
 }
 
 /** Escena 3D del paquete. Export por defecto para cargarla con React.lazy (chunk aparte con Three.js). */
-export default function PackageScene({ progress, active, mobile, dark, floating, lowEnd, onReady, className }: PackageSceneProps) {
+export default function PackageScene({ progress, active, mobile, dark, floating, lowEnd, featured, onReady, className }: PackageSceneProps) {
+  // Si los cuadros no alcanzan (GPU débil que isLowEndDevice no detecta: no mira la GPU), la escena
+  // baja sola a la versión liviana: plástico sin transmisión y densidad 1×. No vuelve a subir.
+  const [degraded, setDegraded] = useState(false)
+  const degrade = useCallback(() => setDegraded(true), [])
+  const light = mobile || lowEnd || degraded
   return (
     <div aria-hidden="true" className={className}>
       <Canvas
-        // Teléfonos y equipos modestos, 1×; el resto, hasta 1,5× (2× casi duplica el trabajo sin verse mejor).
-        dpr={mobile || lowEnd ? 1 : [1, 1.5]}
+        // Teléfonos, equipos modestos o lentos: 1×; el resto, hasta 1,5× (2× casi duplica el trabajo sin verse mejor).
+        dpr={light ? 1 : [1, 1.5]}
         frameloop={active ? 'always' : 'never'}
         camera={{ fov: 34, position: [0, 0.35, 7.2], near: 0.1, far: 50 }}
         gl={{ antialias: !mobile, alpha: true, powerPreference: mobile ? 'low-power' : 'default' }}
         onCreated={() => onReady?.()}
       >
+        {/* Mide unos segundos al empezar; si el promedio cae debajo de ~30 cuadros por segundo, degrada. */}
+        {!light && <PerformanceMonitor ms={250} iterations={8} bounds={() => [30, 1000]} onDecline={degrade} onFallback={degrade} />}
         <Suspense fallback={null}>
-          <SceneContent progress={progress} mobile={mobile} dark={dark} floating={floating} quality={plasticQuality(mobile, lowEnd)} />
+          <SceneContent progress={progress} mobile={mobile} dark={dark} floating={floating} quality={plasticQuality(mobile, light)} featured={featured} />
         </Suspense>
       </Canvas>
     </div>
