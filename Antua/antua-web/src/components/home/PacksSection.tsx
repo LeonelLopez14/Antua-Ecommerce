@@ -4,7 +4,7 @@ import { HeroPackCarousel } from './HeroPackCarousel'
 export function PacksSection() {
   return (
     <section aria-labelledby="packs-title" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
-      <h2 id="packs-title" className="font-display text-3xl font-semibold">
+      <h2 id="packs-title" className="font-display text-3xl font-semibold text-balance">
         Elegí cuántas querés
       </h2>
       <p className="mt-2 max-w-xl text-text-main/85 dark:text-dark-text-secondary">
