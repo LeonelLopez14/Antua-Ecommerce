@@ -43,7 +43,7 @@ function Intro({ headingId }: { headingId: string }) {
   return (
     <>
       <p className="text-sm font-bold text-accent-main dark:text-dark-accent-main">
-        <span translate="no">Antua</span> · Galletas caseras
+        <span translate="no">Antua</span> · <span className="font-accent text-xl leading-none">Galletas caseras</span>
       </p>
       <h1 id={headingId} className="mt-3 font-display text-[clamp(2.4rem,5vw,4rem)] leading-[1.08] font-bold text-balance">
         Hechas para darte un gustito.

@@ -1,13 +1,13 @@
 import { Suspense, useMemo, useRef, type MutableRefObject } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import type { Group, PerspectiveCamera } from 'three'
+import { Vector3, type Group, type PerspectiveCamera } from 'three'
 import { cookieConfig, type CookieConfig } from '../cookie/cookieConfig'
 import { CookieRig } from '../cookie/CookieRig'
 import { ProceduralCookie } from '../cookie/ProceduralCookie'
 import { COOKIE_LOOKS } from '../../illustrations/cookieIllustrations'
-import { PackageModel } from './PackageModel'
+import { PackageModel, type PlasticQuality } from './PackageModel'
 import { EMERGING_TYPES_DESKTOP, EMERGING_TYPES_MOBILE, packageConfig, packageConfigMobile } from './packageConfig'
-import { cookiePosition, fanSlots, packageFrame, type PackageFrame } from './packageTimeline'
+import { cookiePosition, fanSlots, insidePosition, packageFrame, type PackageFrame } from './packageTimeline'
 
 /** Galleta 3D de un tipo del catálogo: misma forma que la protagonista, con su masa y sus chips. */
 function cookieForType(slug: string, index: number, light: boolean): CookieConfig {
@@ -30,9 +30,10 @@ interface SceneContentProps {
   mobile: boolean
   dark: boolean
   floating: boolean
+  quality: PlasticQuality
 }
 
-function SceneContent({ progress, mobile, dark, floating }: SceneContentProps) {
+function SceneContent({ progress, mobile, dark, floating, quality }: SceneContentProps) {
   const types = mobile ? EMERGING_TYPES_MOBILE : EMERGING_TYPES_DESKTOP
   // En vertical el abanico se cierra: con la apertura de escritorio, las de los costados quedan afuera.
   const slots = useMemo(() => fanSlots(types.length, mobile ? 0.95 : 1.55), [types.length, mobile])
@@ -44,6 +45,9 @@ function SceneContent({ progress, mobile, dark, floating }: SceneContentProps) {
   const theme = config.themes[dark ? 'dark' : 'light']
   const frame = useRef<PackageFrame>(packageFrame(0, types.length, slots))
   const cookieRefs = useRef<(Group | null)[]>([])
+  const packageRef = useRef<Group>(null)
+  const inside = useMemo(() => types.map((_, i) => insidePosition(i, types.length)), [types])
+  const scratch = useMemo(() => new Vector3(), [])
   const lastFov = useRef(0)
 
   useFrame((state) => {
@@ -58,18 +62,24 @@ function SceneContent({ progress, mobile, dark, floating }: SceneContentProps) {
       camera.updateProjectionMatrix()
       lastFov.current = f.camera.fov
     }
-    // Galletas: suben desde adentro del paquete hasta su lugar en el abanico, girando un poco.
+    // Galletas: apiladas adentro de la bolsa (se ven a través del plástico) y, al abrirla, suben
+    // hasta su lugar en el abanico. El punto de partida sigue a la bolsa (flota, se inclina, baja).
+    const bag = packageRef.current
+    bag?.updateMatrixWorld()
     cookieRefs.current.forEach((group, i) => {
       const slot = slots[i]
+      const local = inside[i]
       const t = f.cookies[i] ?? 0
-      if (!group || !slot) return
-      group.visible = t > 0.001
-      const [x, y, z] = cookiePosition(slot, t)
-      group.position.set(x, y + f.packageY * (1 - t), z)
-      const s = slot.scale * (0.55 + 0.45 * t)
-      group.scale.setScalar(s)
+      if (!group || !slot || !local) return
+      group.visible = t > 0.001 || f.packageOpacity > 0.01
+      scratch.set(...local)
+      if (bag) scratch.applyMatrix4(bag.matrixWorld)
+      const [x, y, z] = cookiePosition(slot, t, [scratch.x, scratch.y, scratch.z])
+      group.position.set(x, y, z)
+      group.scale.setScalar(config.insideScale + (slot.scale - config.insideScale) * t)
+      group.rotation.x = f.tilt * (1 - t)
       group.rotation.y = slot.spin * t
-      group.rotation.z = (1 - t) * 0.6 * (i % 2 ? 1 : -1)
+      group.rotation.z = (1 - t) * 0.25 * (i % 2 ? 1 : -1)
     })
   })
 
@@ -78,7 +88,10 @@ function SceneContent({ progress, mobile, dark, floating }: SceneContentProps) {
       <ambientLight color={cookieConfig.lights.ambientColor} intensity={dark ? 0.55 : cookieConfig.lights.ambientIntensity} />
       <directionalLight color={cookieConfig.lights.keyColor} intensity={cookieConfig.lights.keyIntensity} position={cookieConfig.lights.keyPosition} />
       <directionalLight color={cookieConfig.lights.fillColor} intensity={cookieConfig.lights.fillIntensity} position={cookieConfig.lights.fillPosition} />
-      <PackageModel config={config} theme={theme} frame={frame} floating={floating} />
+      <color attach="background" args={[theme.background]} />
+      {/* Luz de contorno desde atrás: despega los bordes de la bolsa del fondo (más fuerte en oscuro). */}
+      <directionalLight color="#FFF1D6" intensity={dark ? 1.4 : 0.5} position={[-2.5, 2.5, -4]} />
+      <PackageModel config={config} theme={theme} quality={quality} frame={frame} floating={floating} rootRef={packageRef} />
       {configs.map((c, i) => (
         <group
           key={types[i]}
@@ -118,6 +131,15 @@ export interface PackageSceneProps {
   className?: string
 }
 
+/**
+ * Plástico con transmisión solo en escritorio sin señales de equipo modesto (isLowEndDevice: pocos
+ * núcleos o poca memoria, o ahorro de datos). En teléfonos y equipos lentos, transparencia por
+ * opacidad con el mismo reflejo: se ve parecido y cuesta una pasada de render menos.
+ */
+function plasticQuality(mobile: boolean, lowEnd: boolean): PlasticQuality {
+  return mobile || lowEnd ? 'basic' : 'transmission'
+}
+
 /** Escena 3D del paquete. Export por defecto para cargarla con React.lazy (chunk aparte con Three.js). */
 export default function PackageScene({ progress, active, mobile, dark, floating, lowEnd, onReady, className }: PackageSceneProps) {
   return (
@@ -131,7 +153,7 @@ export default function PackageScene({ progress, active, mobile, dark, floating,
         onCreated={() => onReady?.()}
       >
         <Suspense fallback={null}>
-          <SceneContent progress={progress} mobile={mobile} dark={dark} floating={floating} />
+          <SceneContent progress={progress} mobile={mobile} dark={dark} floating={floating} quality={plasticQuality(mobile, lowEnd)} />
         </Suspense>
       </Canvas>
     </div>

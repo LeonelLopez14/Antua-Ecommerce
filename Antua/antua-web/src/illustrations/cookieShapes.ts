@@ -481,8 +481,9 @@ export function buildIllustration(look: CookieLook, options: IllustrationOptions
   const { presentation = 'x1', gift = false, badges = [], bite = false, tile = SECOND, tileRadius = 28 } = options
   const nodes: SvgNode[] = []
   if (tile) nodes.push({ tag: 'rect', attrs: { width: 200, height: 200, rx: tileRadius, fill: tile }, part: 'tile' })
-  // Círculo de fondo: decoración plana de la marca (no con la mordida, que va en esa esquina).
-  if (!bite) nodes.push({ tag: 'circle', attrs: { cx: 160, cy: 40, r: 26, fill: '#FFFFFF', opacity: 0.35 }, part: 'deco' })
+  // Círculo de fondo: decoración plana del azulejo (no con la mordida, que va en esa esquina, ni sin
+  // azulejo: suelta sobre otro fondo sería una mancha).
+  if (!bite && tile) nodes.push({ tag: 'circle', attrs: { cx: 160, cy: 40, r: 26, fill: '#FFFFFF', opacity: 0.35 }, part: 'deco' })
 
   if (presentation === 'x1' && gift) {
     nodes.push(...giftNodes(look))
