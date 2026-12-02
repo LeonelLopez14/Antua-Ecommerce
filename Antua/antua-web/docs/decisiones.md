@@ -118,6 +118,55 @@ El detalle de cómo se implementó está en [progreso.md](progreso.md), por fase
   - La integración real se prueba con las cuentas de prueba siguiendo [mercadopago-prueba.md](mercadopago-prueba.md).
   - La persona sale del sitio para pagar.
 
+## 9. La marca pasa a llamarse Antua, sin tocar la infraestructura
+
+- **Contexto:** la marca visible era "Antojarte". El nombre del repositorio, las carpetas, la base y los paquetes ya eran "antua".
+- **Decisión:**
+  - Se renombra todo lo que ve una persona: textos, metadatos, correos, dominios de ejemplo y documentación vigente.
+  - Quedan sin cambio:
+    - los identificadores de infraestructura: el proyecto de Compose, las imágenes, las unidades de systemd, el usuario del servidor y las rutas de `/opt` y `/var/backups`;
+    - el historial (`progreso.md`, prompts y reportes de QA).
+- **Descartado:** renombrar el proyecto de Compose junto con todo lo demás. Docker nombra los volúmenes con el proyecto, así que un despliegue existente arrancaría con volúmenes vacíos.
+- **Consecuencias:**
+  - Conviven "antua" en la marca y "antojarte" en la infraestructura, hasta que se decida migrarla (DESIGN.md, decisión abierta 7).
+  - El seed limpia también las cuentas de demostración con el dominio anterior.
+
+## 10. Logo e ilustraciones dibujados con código
+
+- **Contexto:** no había logo ni fotos de producto. La demo usaba imágenes generadas aparte, distintas entre sí y sin relación con el catálogo.
+- **Decisión:**
+  - **Logo:** sus trazos están en un módulo (`src/brand/logoGeometry.ts`) que alimenta el componente, los favicons, la imagen para redes, los correos y el frente del paquete 3D.
+  - **Ilustraciones:** cada tipo de galleta tiene la suya, armada con primitivas SVG a partir de un mapeo tipado (masa, borde, toppings, textura, presentación e insignias).
+  - **Archivos estáticos:** dos scripts los generan (`assets:marca` y `assets:ilustraciones`), y la CI controla que estén al día.
+- **Descartado:**
+  - **Fotos o ilustraciones de bancos de imágenes:** licencias, peso e inconsistencia entre productos.
+  - **Imágenes generadas una por una:** no se pueden reproducir ni ajustar.
+  - **Un shader o un canvas por producto:** demasiado costo para una miniatura.
+- **Consecuencias:**
+  - Las imágenes pesan poco: unos 4 kB por galleta suelta.
+  - Se ven igual en la web y en los correos, y cambiar un color es cambiar un dato.
+  - Un producto nuevo sin entrada en el mapeo muestra la ilustración genérica (y lo avisa en desarrollo).
+  - Cuando haya fotos reales, la imagen del producto las prioriza.
+
+## 11. Home con un paquete 3D procedural movido por el scroll
+
+- **Contexto:** la Home tenía una galleta 3D girando. La Fase 18 pide un paquete que se rasgue con el scroll, sin que el 3D pese en la carga inicial y con alternativas accesibles.
+- **Decisión:**
+  - **Paquete:** geometría procedural con un frente dibujado en un canvas (el logo, sin imágenes).
+  - **Rasgado:** dos mallas comparten el borde dentado y la franja de arriba se deforma en la CPU solo cuando cambia el progreso.
+  - **Coreografía:** una función pura del progreso, movida por GSAP ScrollTrigger con pin y scrub.
+  - **Carga:** la escena va en un chunk diferido, con un póster SVG mientras tanto.
+  - **Alternativas:** con movimiento reducido, sin WebGL o si falla, una composición estática en SVG.
+- **Descartado:**
+  - **Rasgado por shader:** un borde más orgánico, pero hay que reescribir la iluminación, aparecen artefactos de transparencia y cuesta más probarlo.
+  - **Un modelo GLB:** pesa más y no toma el logo ni los colores del tema.
+  - **Video:** no es reversible con el scroll, pesa más y no se adapta al tema.
+  - **Scroll secuestrado** (saltos automáticos entre etapas).
+- **Consecuencias:**
+  - El JS inicial no crece por Three.js.
+  - La animación se prueba como datos (tests de la línea de tiempo) y en el navegador con el 3D forzado (`antua.force3d`, solo para tests).
+  - Ajustarla es cambiar números en `packageConfig.ts` y `packageTimeline.ts` (ver [guia-paquete-3d.md](guia-paquete-3d.md)).
+
 ---
 
 Decisiones más chicas, con su porqué en el código o en progreso.md:

@@ -27,7 +27,14 @@ export function CartItemCard({ item, pending, error, onQuantityChange, onRemove,
       aria-describedby={error ? errorId : undefined}
       className={`flex gap-4 rounded-card bg-accent-secondary p-4 transition-[opacity] duration-200 ease-out dark:bg-dark-card ${pending ? 'opacity-70' : ''}`}
     >
-      <ProductImage url={item.product?.imageUrl ?? null} width={80} height={80} surface="page" className="size-20 shrink-0" />
+      <ProductImage
+        url={item.product?.imageUrl ?? null}
+        width={80}
+        height={80}
+        surface="page"
+        illustration={{ slug: item.product?.slug ?? '', variantName: item.variant.name }}
+        className="size-20 shrink-0"
+      />
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-2">

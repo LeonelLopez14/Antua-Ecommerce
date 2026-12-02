@@ -31,7 +31,7 @@ describe('entradas hostiles', () => {
     const { product, variant } = await createProduct(db, 'clasica');
     productId = product.id;
     variantId = variant.id;
-    customer = (await registerUser(app, 'ana@antojarte.example')).token;
+    customer = (await registerUser(app, 'ana@antua.example')).token;
     admin = (await registerAdmin(app, db)).token;
   });
   afterAll(() => app.close());
@@ -121,7 +121,7 @@ describe('entradas hostiles', () => {
       .post('/auth/register')
       .send({
         full_name: 'A'.repeat(50_000),
-        email: 'larga@antojarte.example',
+        email: 'larga@antua.example',
         password: 'ClaveSegura123',
       })
       .expect(400);

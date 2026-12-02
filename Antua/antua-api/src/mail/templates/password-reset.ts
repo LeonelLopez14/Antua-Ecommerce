@@ -8,7 +8,7 @@ export function passwordResetMail(link: string, minutes: number): RenderedMail {
     'Si no fuiste vos, ignorá este correo: tu contraseña no cambia.',
   ];
   return {
-    subject: 'Restablecé tu contraseña de Antojarte',
+    subject: 'Restablecé tu contraseña de Antua',
     html: layout({
       title: 'Restablecé tu contraseña',
       preheader: `El enlace vence en ${minutes} minutos.`,

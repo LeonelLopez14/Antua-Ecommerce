@@ -15,8 +15,9 @@ interface HeroPackCarouselProps {
 }
 
 /**
- * Mini carrusel de packs del hero. Lo mueve el scroll (GSAP en Hero.tsx), así que
- * no tiene controles propios; las cards son informativas y el CTA está en el texto.
+ * Mini carrusel de packs. En la Home va estático, después del paquete (PacksSection): lista con
+ * scroll horizontal nativo; las cards son informativas y los enlaces están en el texto.
+ * (`refs` queda para una versión movida por el scroll, como la del hero anterior.)
  */
 export function HeroPackCarousel({ refs, isStatic }: HeroPackCarouselProps) {
   return (

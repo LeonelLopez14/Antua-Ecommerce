@@ -1,6 +1,6 @@
 import { usePageMeta } from '../hooks/usePageMeta'
 import { ButtonLink } from '../components/ui/ButtonLink'
-import { CookieFallback } from '../three/cookie/CookieFallback'
+import { CookieIllustration } from '../components/illustrations/CookieIllustration'
 
 interface NotFoundProps {
   title?: string
@@ -15,7 +15,7 @@ export default function NotFound({
 
   return (
     <section aria-labelledby="notfound-title" className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center sm:px-6">
-      <CookieFallback className="size-32 opacity-80" />
+      <CookieIllustration slug="" bite className="size-40" />
       <h1 id="notfound-title" className="mt-6 font-display text-4xl font-bold">
         {title}
       </h1>

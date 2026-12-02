@@ -18,6 +18,7 @@ import { ButtonLink } from '../../components/ui/ButtonLink'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Pagination } from '../../components/shop/Pagination'
+import { CookieIllustration } from '../../components/illustrations/CookieIllustration'
 
 export default function Products() {
   usePageMeta('Productos · Panel')
@@ -51,7 +52,7 @@ export default function Products() {
           {product.image ? (
             <img src={product.image} alt="" width={40} height={40} loading="lazy" className="size-10 shrink-0 rounded-xl object-cover" />
           ) : (
-            <span aria-hidden="true" className="size-10 shrink-0 rounded-xl bg-accent-secondary dark:bg-dark-surface" />
+            <CookieIllustration slug={product.slug} className="size-10 shrink-0" />
           )}
           <div className="min-w-0">
             <Link to={`/admin/productos/${product.id}`} className="font-bold text-accent-main underline-offset-4 hover:underline dark:text-dark-accent-main">

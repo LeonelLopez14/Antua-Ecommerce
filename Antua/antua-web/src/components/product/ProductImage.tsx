@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { CookieFallback } from '../../three/cookie/CookieFallback'
+import { CookieIllustration } from '../illustrations/CookieIllustration'
+import type { IllustrationInput } from '../../illustrations/cookieIllustrations'
 
 interface ProductImageProps {
   url: string | null
@@ -10,14 +12,28 @@ interface ProductImageProps {
   priority?: boolean
   /** Superficie sobre la que va: define el fondo del fallback para que contraste en modo oscuro. */
   surface?: 'card' | 'page'
+  /**
+   * Producto a ilustrar si no hay foto o si falla la carga (src/illustrations/): su galleta, su
+   * presentación y sus insignias. Sin esto, se usa una galleta genérica.
+   */
+  illustration?: IllustrationInput
   className?: string
 }
 
 /**
- * Foto de producto con radio 20 px y fallback ilustrado si no hay imagen o si falla la carga.
+ * Foto de producto con radio 20 px. Sin foto (o si falla), la ilustración propia del producto.
  * Sin 3D: el modelo solo vive en el hero de la Home.
  */
-export function ProductImage({ url, alt = '', width = 480, height = 480, priority = false, surface = 'card', className = '' }: ProductImageProps) {
+export function ProductImage({
+  url,
+  alt = '',
+  width = 480,
+  height = 480,
+  priority = false,
+  surface = 'card',
+  illustration,
+  className = '',
+}: ProductImageProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const showImage = url !== null && failedUrl !== url
 
@@ -37,6 +53,8 @@ export function ProductImage({ url, alt = '', width = 480, height = 480, priorit
           onError={() => setFailedUrl(url)}
           className="size-full object-cover"
         />
+      ) : illustration ? (
+        <CookieIllustration {...illustration} square className="block size-full" />
       ) : (
         <CookieFallback className="flex size-full items-center justify-center p-[12%]" />
       )}

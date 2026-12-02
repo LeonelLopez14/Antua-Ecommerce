@@ -32,12 +32,12 @@ describe('sesiones y tokens', () => {
   const nowSeconds = () => Math.floor(Date.now() / 1000);
 
   it('acepta el token que emite el login', async () => {
-    const { token } = await registerUser(app, 'ana@antojarte.example');
+    const { token } = await registerUser(app, 'ana@antua.example');
     await me(token).expect(200);
   });
 
   it('rechaza un JWT vencido, aunque la firma sea válida', async () => {
-    const { user } = await registerUser(app, 'ana@antojarte.example');
+    const { user } = await registerUser(app, 'ana@antua.example');
     const expired = new JwtService({ secret }).sign(
       { sub: user.id, iat: nowSeconds() - 120 },
       { algorithm: 'HS256', expiresIn: 60 },
@@ -46,7 +46,7 @@ describe('sesiones y tokens', () => {
   });
 
   it('rechaza un JWT firmado con otra clave', async () => {
-    const { user } = await registerUser(app, 'ana@antojarte.example');
+    const { user } = await registerUser(app, 'ana@antua.example');
     const forged = new JwtService({
       secret: 'una-clave-que-no-es-la-de-la-api-0123456789',
     }).sign({ sub: user.id });
@@ -54,8 +54,8 @@ describe('sesiones y tokens', () => {
   });
 
   it('rechaza un JWT con el contenido cambiado (otro `sub` con la firma original)', async () => {
-    const ana = await registerUser(app, 'ana@antojarte.example');
-    const bea = await registerUser(app, 'bea@antojarte.example');
+    const ana = await registerUser(app, 'ana@antua.example');
+    const bea = await registerUser(app, 'bea@antua.example');
     const [header, payload, signature] = ana.token.split('.');
     const claims = JSON.parse(
       Buffer.from(payload, 'base64url').toString(),
@@ -69,7 +69,7 @@ describe('sesiones y tokens', () => {
   });
 
   it('rechaza `alg: none` y cualquier algoritmo distinto de HS256', async () => {
-    const { user } = await registerUser(app, 'ana@antojarte.example');
+    const { user } = await registerUser(app, 'ana@antua.example');
     const unsigned = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: user.id, iat: nowSeconds() })}.`;
     await me(unsigned).expect(401);
     // Con la clave correcta, pero HS512: la API solo acepta el algoritmo con el que firma.
@@ -81,7 +81,7 @@ describe('sesiones y tokens', () => {
   });
 
   it('rechaza basura, un esquema distinto de Bearer y el token en la URL', async () => {
-    const { token } = await registerUser(app, 'ana@antojarte.example');
+    const { token } = await registerUser(app, 'ana@antua.example');
     await me('no-es-un-jwt').expect(401);
     await request(app.getHttpServer())
       .get('/auth/me')
@@ -93,7 +93,7 @@ describe('sesiones y tokens', () => {
   });
 
   it('un usuario borrado deja de entrar aunque su token no haya vencido', async () => {
-    const { token, user } = await registerUser(app, 'ana@antojarte.example');
+    const { token, user } = await registerUser(app, 'ana@antua.example');
     await me(token).expect(200);
     await db.query('SET FOREIGN_KEY_CHECKS = 0');
     await db.getRepository(User).delete(user.id);
@@ -102,7 +102,7 @@ describe('sesiones y tokens', () => {
   });
 
   it('el rol nunca sale del token: un JWT válido que dice "admin" no abre /admin', async () => {
-    const { user } = await registerUser(app, 'ana@antojarte.example');
+    const { user } = await registerUser(app, 'ana@antua.example');
     // Simula un token emitido por error con un rol: la API lo ignora y lee el rol de la base.
     const withRole = new JwtService({ secret }).sign(
       { sub: user.id, role: 'admin' },
@@ -122,7 +122,7 @@ describe('sesiones y tokens', () => {
    * documentado en docs/seguridad.md; este test fija el comportamiento para que un cambio se note.
    */
   it('sin revocación en el servidor: el token vale hasta vencer, salvo que cambie la contraseña', async () => {
-    const { token } = await registerUser(app, 'ana@antojarte.example');
+    const { token } = await registerUser(app, 'ana@antua.example');
     await me(token).expect(200); // "cerrar sesión" no llama a la API
     await new Promise((resolve) => setTimeout(resolve, 1100)); // iat tiene segundos
     await request(app.getHttpServer())
@@ -162,14 +162,14 @@ describe('enumeración de cuentas', () => {
   };
 
   it('login: misma respuesta y tiempo parecido para un email con cuenta y uno sin cuenta', async () => {
-    await registerUser(app, 'existe@antojarte.example');
+    await registerUser(app, 'existe@antua.example');
     const login = (email: string) =>
       request(server())
         .post('/auth/login')
         .send({ email, password: 'ClaveEquivocada1' });
 
-    const existing = await login('existe@antojarte.example');
-    const missing = await login('no-existe@antojarte.example');
+    const existing = await login('existe@antua.example');
+    const missing = await login('no-existe@antua.example');
     expect(existing.status).toBe(401);
     expect(missing.status).toBe(401);
     // Iguales salvo el id de la petición, que es distinto en cada una.
@@ -181,8 +181,8 @@ describe('enumeración de cuentas', () => {
       withoutId(missing.body as Record<string, unknown>),
     );
 
-    const withAccount = await medianMs(() => login('existe@antojarte.example'));
-    const without = await medianMs(() => login('no-existe@antojarte.example'));
+    const withAccount = await medianMs(() => login('existe@antua.example'));
+    const without = await medianMs(() => login('no-existe@antua.example'));
     // Los dos comparan contra un hash bcrypt (uno falso si no hay cuenta): la diferencia es ruido.
     process.stdout.write(
       `enumeración login: con cuenta ${withAccount.toFixed(1)} ms, sin cuenta ${without.toFixed(1)} ms\n`,
@@ -192,19 +192,17 @@ describe('enumeración de cuentas', () => {
   });
 
   it('recuperación: misma respuesta y tiempo parecido exista o no la cuenta', async () => {
-    await registerUser(app, 'existe@antojarte.example');
+    await registerUser(app, 'existe@antua.example');
     const forgot = (email: string) =>
       request(server()).post('/auth/forgot-password').send({ email });
 
-    const existing = await forgot('existe@antojarte.example');
-    const missing = await forgot('no-existe@antojarte.example');
+    const existing = await forgot('existe@antua.example');
+    const missing = await forgot('no-existe@antua.example');
     expect(existing.status).toBe(200);
     expect(existing.body).toEqual(missing.body);
 
-    const withAccount = await medianMs(() =>
-      forgot('existe@antojarte.example'),
-    );
-    const without = await medianMs(() => forgot('no-existe@antojarte.example'));
+    const withAccount = await medianMs(() => forgot('existe@antua.example'));
+    const without = await medianMs(() => forgot('no-existe@antua.example'));
     process.stdout.write(
       `enumeración recuperación: con cuenta ${withAccount.toFixed(1)} ms, sin cuenta ${without.toFixed(1)} ms\n`,
     );
@@ -213,12 +211,12 @@ describe('enumeración de cuentas', () => {
   });
 
   it('registro: un email ya registrado responde 409 (lo revela, decisión documentada)', async () => {
-    await registerUser(app, 'existe@antojarte.example');
+    await registerUser(app, 'existe@antua.example');
     const res = await request(server())
       .post('/auth/register')
       .send({
         full_name: 'Otra Persona',
-        email: 'existe@antojarte.example',
+        email: 'existe@antua.example',
         password: 'ClaveSegura123',
       })
       .expect(409);

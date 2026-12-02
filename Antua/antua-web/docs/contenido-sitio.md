@@ -1,6 +1,6 @@
-# Contenido del sitio — Antojarte
+# Contenido del sitio — Antua
 
-Textos listos para integrar en las páginas del sitio. Voz: voseo rioplatense, cálida y cercana, frases cortas. Antojarte es una marca ficticia de un proyecto de práctica.
+Textos listos para integrar en las páginas del sitio. Voz: voseo rioplatense, cálida y cercana, frases cortas. Antua es una marca ficticia de un proyecto de práctica.
 
 **Notas para quien integre estos textos (Claude Code):**
 - Verificá cada afirmación contra el comportamiento real de la app (envío, pagos, datos que se guardan, cookies y almacenamiento local). Si algo no coincide, adaptá el texto y anotá el cambio en docs/progreso.md. No dejes promesas que el sitio no cumple.
@@ -13,11 +13,11 @@ Textos listos para integrar en las páginas del sitio. Voz: voseo rioplatense, c
 
 - Ruta: `/nosotros`
 - Título (h1): Galletas hechas para darte un gustito
-- Meta description: Conocé Antojarte: galletas caseras artesanales, con opciones sin gluten, veganas y sin azúcar, hechas en tandas chicas.
+- Meta description: Conocé Antua: galletas caseras artesanales, con opciones sin gluten, veganas y sin azúcar, hechas en tandas chicas.
 
 ### Cuerpo
 
-Antojarte nació en una cocina de barrio, con una idea simple: que todas las personas puedan darse el gusto de una buena galleta, sin importar qué comen.
+Antua nació en una cocina de barrio, con una idea simple: que todas las personas puedan darse el gusto de una buena galleta, sin importar qué comen.
 
 Empezamos horneando tandas chicas para amigos y familia. Había quien no podía comer gluten, quien no come productos de origen animal y quien cuida el azúcar. Así que aprendimos a hacer galletas para cada uno, sin que ninguna se sienta "la opción de menos sabor".
 
@@ -34,7 +34,7 @@ Empezamos horneando tandas chicas para amigos y familia. Había quien no podía 
 
 Botón final: **Ver las galletas** → `/tienda`
 
-Nota al pie (pequeña): Antojarte es una marca ficticia creada para un proyecto de práctica.
+Nota al pie (pequeña): Antua es una marca ficticia creada para un proyecto de práctica.
 
 ---
 
@@ -42,7 +42,7 @@ Nota al pie (pequeña): Antojarte es una marca ficticia creada para un proyecto 
 
 - Ruta: `/preguntas-frecuentes`
 - Título (h1): Preguntas frecuentes
-- Meta description: Respuestas sobre pedidos, envíos, pagos, ingredientes y alérgenos de Antojarte.
+- Meta description: Respuestas sobre pedidos, envíos, pagos, ingredientes y alérgenos de Antua.
 - Formato: acordeón accesible (botones con `aria-expanded`, o `<details>`), agrupado por tema con encabezados `h2`.
 
 ### Pedidos y envíos
@@ -97,7 +97,7 @@ No. No llevan huevo, lácteos ni miel. Revisá igualmente la lista de ingredient
 En "Iniciar sesión" tocá "¿Olvidaste tu contraseña?" y seguí los pasos. Te mandamos un enlace de un solo uso, con vencimiento.
 
 **¿Puedo borrar mi cuenta o mis datos?**
-Sí. Escribinos a contacto@antojarte.example y lo gestionamos. Mirá más detalle en la Política de privacidad.
+Sí. Escribinos a contacto@antua.example y lo gestionamos. Mirá más detalle en la Política de privacidad.
 
 ### Cambios y devoluciones
 
@@ -112,13 +112,13 @@ Cierre: **¿No encontraste lo que buscabas?** → Botón **Escribinos** → `/co
 
 - Ruta: `/contacto`
 - Título (h1): Contacto
-- Meta description: Escribinos a Antojarte por pedidos, consultas, alérgenos o sugerencias. Respondemos en 1 o 2 días hábiles.
+- Meta description: Escribinos a Antua por pedidos, consultas, alérgenos o sugerencias. Respondemos en 1 o 2 días hábiles.
 
 ### Cuerpo
 
 ¿Tenés una consulta sobre un pedido, un ingrediente o una idea para una galleta nueva? Escribinos.
 
-- **Correo:** contacto@antojarte.example
+- **Correo:** contacto@antua.example
 - **Horario de respuesta:** de lunes a viernes, de 9 a 18 h (hora de Montevideo).
 - **Tiempo de respuesta:** 1 o 2 días hábiles.
 
@@ -129,7 +129,7 @@ Cierre: **¿No encontraste lo que buscabas?** → Botón **Escribinos** → `/co
 
 (No agregar formulario de contacto: no existe endpoint. Si se agrega más adelante, actualizar esta página.)
 
-Nota al pie (pequeña): Antojarte es una marca ficticia creada para un proyecto de práctica; el correo es de ejemplo.
+Nota al pie (pequeña): Antua es una marca ficticia creada para un proyecto de práctica; el correo es de ejemplo.
 
 ---
 
@@ -137,7 +137,7 @@ Nota al pie (pequeña): Antojarte es una marca ficticia creada para un proyecto 
 
 - Ruta: `/terminos`
 - Título (h1): Términos y condiciones
-- Meta description: Condiciones de uso del sitio y de compra en Antojarte.
+- Meta description: Condiciones de uso del sitio y de compra en Antua.
 - Banner visible arriba (aviso): **Borrador de práctica.** Este texto es un ejemplo para un proyecto sin fines comerciales. No es asesoramiento legal ni un documento vinculante.
 
 ### Cuerpo
@@ -146,7 +146,7 @@ Nota al pie (pequeña): Antojarte es una marca ficticia creada para un proyecto 
 Al usar este sitio o hacer un pedido, aceptás estos términos. Si no estás de acuerdo, no uses el sitio.
 
 **2. Sobre este sitio**
-Antojarte es una marca ficticia y este sitio es un proyecto de práctica. Los pedidos que se hagan aquí no corresponden a una venta real salvo que se indique lo contrario.
+Antua es una marca ficticia y este sitio es un proyecto de práctica. Los pedidos que se hagan aquí no corresponden a una venta real salvo que se indique lo contrario.
 
 **3. Productos y precios**
 Los precios se muestran en pesos uruguayos (UYU). El precio que se aplica a tu pedido es el que confirmás antes de crearlo. Si el precio cambia mientras comprás, te lo avisamos y te pedimos que lo confirmes de nuevo.
@@ -182,7 +182,7 @@ Hacemos lo posible para que el sitio funcione bien, pero no garantizamos que est
 Podemos actualizar estos términos. La versión vigente es la publicada en esta página, con su fecha de última actualización.
 
 **14. Ley aplicable y contacto**
-Estos términos se interpretan según las leyes de Uruguay. Para consultas: contacto@antojarte.example.
+Estos términos se interpretan según las leyes de Uruguay. Para consultas: contacto@antua.example.
 
 Fecha de última actualización: (usar la fecha de publicación real al integrar).
 
@@ -192,7 +192,7 @@ Fecha de última actualización: (usar la fecha de publicación real al integrar
 
 - Ruta: `/privacidad`
 - Título (h1): Política de privacidad
-- Meta description: Qué datos personales recolecta Antojarte, para qué los usa y cómo podés ejercer tus derechos.
+- Meta description: Qué datos personales recolecta Antua, para qué los usa y cómo podés ejercer tus derechos.
 - Banner visible arriba (aviso): **Borrador de práctica.** Este texto es un ejemplo para un proyecto sin fines comerciales. No es asesoramiento legal ni un documento vinculante. Antes de usar un texto así en un negocio real, revisalo con un profesional.
 
 ### Cuerpo
@@ -219,7 +219,7 @@ Solo con proveedores necesarios para operar: el proveedor de pagos (cuando el pa
 Conservamos tus datos mientras tengas una cuenta o mientras sea necesario para cumplir obligaciones sobre tus pedidos. Si pedís borrar tu cuenta, eliminamos o anonimizamos tus datos personales, salvo lo que debamos conservar por obligación.
 
 **5. Tus derechos**
-Podés pedir acceder a tus datos, rectificarlos, actualizarlos, incluirlos o suprimirlos, conforme a la normativa uruguaya de protección de datos personales (Ley N.º 18.331). Escribinos a contacto@antojarte.example.
+Podés pedir acceder a tus datos, rectificarlos, actualizarlos, incluirlos o suprimirlos, conforme a la normativa uruguaya de protección de datos personales (Ley N.º 18.331). Escribinos a contacto@antua.example.
 
 **6. Seguridad**
 Guardamos las contraseñas cifradas, limitamos los intentos de acceso y restringimos quién puede ver los datos de pedidos y cuentas. Ningún sistema es 100 % seguro, y por eso te recomendamos usar una contraseña única.
@@ -231,7 +231,7 @@ El sitio no está dirigido a menores de edad. Si creés que un menor nos dio dat
 Podemos actualizar esta política. La versión vigente es la publicada aquí, con su fecha de última actualización.
 
 **9. Contacto**
-contacto@antojarte.example
+contacto@antua.example
 
 Fecha de última actualización: (usar la fecha de publicación real al integrar).
 

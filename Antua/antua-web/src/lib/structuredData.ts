@@ -15,7 +15,7 @@ export function productJsonLd(product: Product, reviews: Review[], origin: strin
     name: product.name,
     description: product.description,
     url,
-    brand: { '@type': 'Brand', name: 'Antojarte' },
+    brand: { '@type': 'Brand', name: 'Antua' },
     image: product.images.map((image) => new URL(image.url, origin).href).filter((href) => href.startsWith('http')),
     offers: product.variants.map((variant) => ({
       '@type': 'Offer',

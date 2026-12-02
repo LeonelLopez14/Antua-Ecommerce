@@ -1,6 +1,6 @@
 # antua-api
 
-API REST de Antojarte: NestJS 11, TypeORM y MySQL 8. Para correr todo desde cero, ver el [README de la raíz](../README.md).
+API REST de Antua: NestJS 11, TypeORM y MySQL 8. Para correr todo desde cero, ver el [README de la raíz](../README.md).
 
 ## Configuración
 
@@ -17,7 +17,7 @@ Copiá `.env.example` a `.env`. La API valida el entorno al arrancar (`src/confi
 | `CORS_ORIGINS` | No | Orígenes permitidos, separados por coma; nunca `*` |
 | `PUBLIC_URL` | En producción | URL pública del sitio para los enlaces de los correos y el sitemap. Si falta, se usa `FRONTEND_URL` |
 | `MAIL_TRANSPORT` | No | `log` (por defecto, no envía) o `smtp` |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` | Con `smtp` | Servidor SMTP y remitente (`Antojarte <pedidos@dominio>`) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` | Con `smtp` | Servidor SMTP y remitente (`Antua <pedidos@dominio>`) |
 | `MAIL_SECURE` | No | `true` = TLS directo; vacío = `true` solo en el puerto 465 |
 | `MAIL_USER`, `MAIL_PASSWORD` | Con `smtp` en producción | Van juntas; en desarrollo (Mailpit) pueden faltar |
 | `TRUST_PROXY` | No | Proxies delante de la API (`1` detrás de Caddy) o lista de redes; nunca `true`. Así el límite de intentos usa la IP real del cliente |

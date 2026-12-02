@@ -8,8 +8,9 @@
  *
  * Qué crea (datos en scripts/seed-demo-data.json):
  * - Las seis categorías de DESIGN.md (tags), 12 productos `demo-…` (dos por categoría) con
- *   variantes x1/x6/x12 e ilustraciones propias (antua-web/public/demo/productos, SVG).
- * - Reseñas de personas inventadas, el cupón DEMO10 y la cuenta demo.cliente@antojarte.example.
+ *   variantes x1/x6/x12. Sin fotos: la tienda dibuja la ilustración propia de cada producto
+ *   (antua-web/src/illustrations/, por slug).
+ * - Reseñas de personas inventadas, el cupón DEMO10 y la cuenta demo.cliente@antua.example.
  *
  * Reglas:
  * - Las contraseñas salen SOLO de variables de entorno (DEMO_PASSWORD, DEMO_ADMIN_PASSWORD), con la
@@ -171,18 +172,9 @@ async function main() {
           },
         );
       }
-      // La ilustración se reemplaza; una imagen subida desde el panel (con archivo) se conserva.
+      // Sin fotos: la tienda muestra la ilustración propia del producto (por slug). Se borran las
+      // imágenes sin archivo de versiones anteriores del seed; una subida desde el panel se conserva.
       await images.delete({ product: { id: product.id }, file_name: IsNull() });
-      const hasPrimary = await images.existsBy({
-        product: { id: product.id },
-        is_primary: true,
-      });
-      await images.save({
-        url: `/demo/productos/${item.slug}.svg`,
-        sort_order: 0,
-        is_primary: !hasPrimary,
-        product: { id: product.id },
-      });
       await productTags.delete({ product: { id: product.id } });
       for (const slug of item.tags) {
         const tag = await tags.findOneByOrFail({ slug });

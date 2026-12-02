@@ -37,7 +37,7 @@ export default function GuestOrder() {
   const order = state.status === 'ready' ? state.data : null
   const payment = useResource(order ? `pago-invitado-${order.id}-${token}` : null, (signal) => fetchPaymentState(orderId, token, undefined, signal))
 
-  usePageMeta(valid ? `Pedido #${orderId}` : 'Pedido', 'El estado de tu pedido en Antojarte.')
+  usePageMeta(valid ? `Pedido #${orderId}` : 'Pedido', 'El estado de tu pedido en Antua.')
 
   if (!valid || (state.status === 'error' && state.notFound)) {
     return (

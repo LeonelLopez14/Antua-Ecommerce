@@ -1,5 +1,5 @@
 #!/bin/sh
-# Crea los usuarios de MySQL de Antojarte, cada uno con el mínimo privilegio:
+# Crea los usuarios de MySQL de Antua, cada uno con el mínimo privilegio:
 #
 #   antua_app       la API. Solo lee y escribe DATOS (SELECT, INSERT, UPDATE, DELETE).
 #                   No puede crear, cambiar ni borrar tablas.

@@ -55,7 +55,7 @@ describe('TRUST_PROXY=1 (e2e)', () => {
         request(app.getHttpServer())
           .post('/auth/login')
           .set({ 'X-Forwarded-For': forwardedFor, ...extra })
-          .send({ email: 'nadie@antojarte.example', password: 'x' });
+          .send({ email: 'nadie@antua.example', password: 'x' });
 
       // Mismo cliente real (el último salto, el que agrega Caddy) con un valor inventado distinto
       // cada vez delante, y con otras cabeceras de IP que la API no debe mirar.

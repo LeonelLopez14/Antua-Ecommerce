@@ -9,7 +9,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Sobre este sitio',
     body: (
       <p>
-        <span translate="no">Antojarte</span> es una marca ficticia y este sitio es un proyecto de práctica. Los pedidos que se hagan aquí no corresponden
+        <span translate="no">Antua</span> es una marca ficticia y este sitio es un proyecto de práctica. Los pedidos que se hagan aquí no corresponden
         a una venta real salvo que se indique lo contrario.
       </p>
     ),
@@ -107,7 +107,7 @@ export default function Terms() {
   return (
     <LegalPage
       title="Términos y condiciones"
-      description="Condiciones de uso del sitio y de compra en Antojarte."
+      description="Condiciones de uso del sitio y de compra en Antua."
       draftNotice={
         <p>
           <strong>Borrador de práctica.</strong> Este texto es un ejemplo para un proyecto sin fines comerciales. No es asesoramiento legal ni un documento

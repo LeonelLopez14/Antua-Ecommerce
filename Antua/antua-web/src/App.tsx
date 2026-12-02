@@ -43,6 +43,10 @@ const AdminReviews = lazy(() => admin().then((m) => ({ default: m.Reviews })))
 const AdminUsers = lazy(() => admin().then((m) => ({ default: m.Users })))
 const AdminAudit = lazy(() => admin().then((m) => ({ default: m.Audit })))
 
+// Solo en desarrollo: revisión de las ilustraciones. En producción import.meta.env.DEV es false, la
+// rama se descarta al compilar y la página no entra al build.
+const IllustrationsReview = import.meta.env.DEV ? lazy(() => import('./pages/dev/IllustrationsReview')) : null
+
 /**
  * Rutas. Se usa un data router (createBrowserRouter) porque el checkout necesita
  * `useBlocker` para avisar antes de salir con datos sin guardar.
@@ -83,6 +87,7 @@ const router = createBrowserRouter([
           { path: '/privacidad', element: <Privacy /> },
           // Enlace del correo de confirmación de un invitado: /pedido/:id#t=<token>.
           { path: '/pedido/:id', element: <GuestOrder /> },
+          ...(IllustrationsReview ? [{ path: '/dev/ilustraciones', element: <IllustrationsReview /> }] : []),
           { path: '*', element: <NotFound /> },
         ],
       },

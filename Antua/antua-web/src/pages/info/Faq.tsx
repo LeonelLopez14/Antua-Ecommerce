@@ -118,7 +118,7 @@ const GROUPS: Group[] = [
 /** Acordeón nativo con <details>: funciona con teclado (Enter/Espacio) y anuncia abierto o cerrado. */
 export default function Faq() {
   return (
-    <ContentPage title="Preguntas frecuentes" description="Respuestas sobre pedidos, envíos, pagos, ingredientes y alérgenos de Antojarte.">
+    <ContentPage title="Preguntas frecuentes" description="Respuestas sobre pedidos, envíos, pagos, ingredientes y alérgenos de Antua.">
       {GROUPS.map((group) => (
         <section key={group.id} aria-labelledby={group.id} className="flex flex-col gap-3">
           <h2 id={group.id}>{group.title}</h2>

@@ -18,9 +18,9 @@ describe('redacción', () => {
     const jwt =
       'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOjF9.abcdefghijklmnopqrstuvwxyz012345';
     const text = redactText(
-      `login de ana.perez@antojarte.example con Bearer ${jwt} token=abc123 password: hunter2`,
+      `login de ana.perez@antua.example con Bearer ${jwt} token=abc123 password: hunter2`,
     );
-    expect(text).toContain('a***@antojarte.example');
+    expect(text).toContain('a***@antua.example');
     expect(text).not.toContain('ana.perez');
     expect(text).not.toContain(jwt);
     expect(text).not.toContain('abc123');
@@ -29,13 +29,13 @@ describe('redacción', () => {
 
   it('borra campos sensibles aunque vengan anidados, y no toca el resto', () => {
     const clean = redact({
-      user: { email: 'bea@antojarte.example', password: 'x', id: 7 },
+      user: { email: 'bea@antua.example', password: 'x', id: 7 },
       headers: { authorization: 'Bearer abc', 'x-guest-token': 'uuid' },
       order: { id: 3, guest_access_token_hash: 'f'.repeat(64) },
       list: [{ secret: 1 }],
     });
     expect(clean).toEqual({
-      user: { email: 'b***@antojarte.example', password: REDACTED, id: 7 },
+      user: { email: 'b***@antua.example', password: REDACTED, id: 7 },
       headers: { authorization: REDACTED, 'x-guest-token': REDACTED },
       order: { id: 3, guest_access_token_hash: REDACTED },
       list: [{ secret: REDACTED }],
@@ -43,9 +43,9 @@ describe('redacción', () => {
   });
 
   it('de un Error deja nombre y mensaje redactado', () => {
-    expect(redact(new Error('falló para ana@antojarte.example'))).toEqual({
+    expect(redact(new Error('falló para ana@antua.example'))).toEqual({
       name: 'Error',
-      message: 'falló para a***@antojarte.example',
+      message: 'falló para a***@antua.example',
     });
   });
 });
@@ -101,23 +101,23 @@ describe('logger JSON', () => {
 
   it('los errores van a stderr con el stack, y todo pasa por la redacción', () => {
     const { logger, entries, lines } = capture();
-    const error = new Error('no se pudo mandar a ana@antojarte.example');
+    const error = new Error('no se pudo mandar a ana@antua.example');
     logger.error(error, 'Mail');
     logger.log({
       msg: 'login',
-      body: { email: 'ana@antojarte.example', password: 'x' },
+      body: { email: 'ana@antua.example', password: 'x' },
     });
     const [first, second] = entries();
     expect(lines[0].stderr).toBe(true);
     expect(first).toMatchObject({
       level: 'error',
       context: 'Mail',
-      message: 'no se pudo mandar a a***@antojarte.example',
+      message: 'no se pudo mandar a a***@antua.example',
     });
     expect(String(first.stack)).toContain('at ');
     expect(JSON.stringify(entries())).not.toContain('ana@');
     expect(second.body).toEqual({
-      email: 'a***@antojarte.example',
+      email: 'a***@antua.example',
       password: REDACTED,
     });
   });

@@ -2,7 +2,7 @@
  * Capturas de los README (docs/media/*.jpg) con Playwright, a 1280 px.
  *
  *   QA_BASE_URL=http://localhost:5173 \
- *   QA_ADMIN_EMAIL=demo.admin@antojarte.example QA_ADMIN_PASSWORD='…' \
+ *   QA_ADMIN_EMAIL=demo.admin@antua.example QA_ADMIN_PASSWORD='…' \
  *   node qa/readme-screenshots.ts
  *
  * Necesita la tienda corriendo con los datos de demostración (`DEMO_PASSWORD=… DEMO_ADMIN_PASSWORD=…

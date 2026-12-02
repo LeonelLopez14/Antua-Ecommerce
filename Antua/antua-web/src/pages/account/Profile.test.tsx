@@ -22,7 +22,7 @@ describe('Perfil: aviso de cambios sin guardar', () => {
   beforeEach(() => {
     useAuthStore.setState({
       token: 'jwt',
-      user: { id: 1, full_name: 'Ana Pérez', email: 'ana@antojarte.example', phone: null, role: 'customer', created_at: '2026-11-01T10:00:00Z' },
+      user: { id: 1, full_name: 'Ana Pérez', email: 'ana@antua.example', phone: null, role: 'customer', created_at: '2026-11-01T10:00:00Z' },
     })
   })
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Respaldo de Antojarte: base de datos (mysqldump) e imágenes subidas (tar), comprimidos y con
+# Respaldo de Antua: base de datos (mysqldump) e imágenes subidas (tar), comprimidos y con
 # fecha en el nombre, en una carpeta FUERA del repo.
 #
 #   ./scripts/backup-db.sh

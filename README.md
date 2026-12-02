@@ -1,4 +1,4 @@
-# Antojarte
+# Antua
 
 [English version](README.en.md)
 
@@ -11,12 +11,12 @@ Tienda online de galletas caseras, hecha de punta a punta como proyecto de prác
 - panel de administración con auditoría y exportación a CSV;
 - despliegue con Docker, Caddy y HTTPS.
 
-> **Proyecto de práctica.** La marca "Antojarte", los productos, los precios y las reseñas son de ejemplo. No es una tienda real y no cobra nada.
+> **Proyecto de práctica.** La marca "Antua", los productos, los precios y las reseñas son de ejemplo. No es una tienda real y no cobra nada.
 
 | | |
 |---|---|
-| ![Home con la galleta en 3D](Antua/antua-web/docs/media/home.jpg) | ![Tienda con filtros](Antua/antua-web/docs/media/tienda.jpg) |
-| **Home.** Galleta en 3D (Three.js) sobre una imagen fija que carga al instante | **Tienda.** Filtros por categoría y precio, en la URL |
+| ![Home con el paquete de Antua](Antua/antua-web/docs/media/home.jpg) | ![Tienda con filtros](Antua/antua-web/docs/media/tienda.jpg) |
+| **Home.** Un paquete en 3D (Three.js) que se rasga con el scroll; sin WebGL o con movimiento reducido, la misma escena en SVG | **Tienda.** Filtros por categoría y precio, en la URL |
 | ![Ficha de producto](Antua/antua-web/docs/media/ficha.jpg) | ![Carrito](Antua/antua-web/docs/media/carrito.jpg) |
 | **Ficha.** Variantes x1/x6/x12, alérgenos y reseñas | **Carrito.** Lateral, con cupón; el servidor calcula los montos |
 | ![Checkout](Antua/antua-web/docs/media/checkout.jpg) | ![Panel de administración](Antua/antua-web/docs/media/panel.jpg) |
@@ -59,8 +59,8 @@ flowchart LR
 Requisitos: **Node.js 24**, **pnpm 10** (`npm i -g pnpm@10`) y **Docker**.
 
 ```bash
-git clone <url-de-este-repo> antojarte
-cd antojarte/Antua
+git clone <url-de-este-repo> antua
+cd antua/Antua
 pnpm install
 
 # Configuración local. Los ejemplos ya funcionan juntos; para algo más que probar,
@@ -78,10 +78,10 @@ pnpm dev                                     # tienda: http://localhost:5173 · 
 En PowerShell, la línea del seed es `$env:DEMO_PASSWORD='Demo2026!'; pnpm seed:demo`.
 
 Con eso:
-- **Cuenta de demostración:** entrás con `demo.cliente@antojarte.example` y la contraseña que elegiste.
+- **Cuenta de demostración:** entrás con `demo.cliente@antua.example` y la contraseña que elegiste.
 - **Cupón de ejemplo:** `DEMO10`.
 - **Pagos:** se simulan.
-- **Panel:** suma `DEMO_ADMIN_PASSWORD='…'` al seed y entrá a `/admin` con `demo.admin@antojarte.example`.
+- **Panel:** suma `DEMO_ADMIN_PASSWORD='…'` al seed y entrá a `/admin` con `demo.admin@antua.example`.
 - **Borrar lo de demo:** `pnpm seed:demo:clean --yes`.
 
 Variantes:
@@ -131,7 +131,7 @@ La revisión de la Fase 16 tiene evidencia para cada afirmación (un test, una r
 ## Limitaciones conocidas
 
 - **Pagos simulados.** La integración con Mercado Pago Checkout Pro está hecha y probada con firmas simuladas, pero no hay credenciales: ningún pago es real. Solo admite credenciales de prueba ([cómo probarla](Antua/antua-web/docs/mercadopago-prueba.md)).
-- **Marca y textos de ejemplo.** "Antojarte" es una marca ficticia. El correo de contacto (`contacto@antojarte.example`) no existe, y los textos legales no los revisó un abogado.
+- **Marca y textos de ejemplo.** "Antua" es una marca ficticia. El correo de contacto (`contacto@antua.example`) no existe, y los textos legales no los revisó un abogado.
 - **Sin SSR.** Es una SPA: los buscadores reciben `sitemap.xml`, `robots.txt` y datos estructurados, pero el contenido se arma en el navegador.
 - **Sin verificación de email.** Las cuentas no confirman su correo. Por eso un pedido de invitado nunca se vincula por email, sino con su token, y el registro avisa si el email ya existe (ver seguridad.md).
 - **El token de sesión vive en `localStorage`.** Las mitigaciones están probadas; la alternativa con cookie está documentada y pendiente de decisión.

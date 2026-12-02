@@ -9,7 +9,7 @@
  * La contraseña de los usuarios de prueba es SEED_PASSWORD o, por defecto, SeedPass123!.
  * No es una credencial real: no la uses fuera de desarrollo.
  *
- * Admin de prueba (solo desarrollo): seed.admin@antojarte.example, SOLO si se define SEED_ADMIN_PASSWORD.
+ * Admin de prueba (solo desarrollo): seed.admin@antua.example, SOLO si se define SEED_ADMIN_PASSWORD.
  * No tiene contraseña por defecto, a propósito: un admin con clave conocida sería una puerta abierta.
  *   SEED_ADMIN_PASSWORD='…' pnpm seed
  */

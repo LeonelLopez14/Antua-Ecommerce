@@ -9,6 +9,8 @@ export interface SummaryLine {
   quantity: number
   unitPrice: number
   imageUrl: string | null
+  /** Para la ilustración si no hay foto. null en un pedido ya hecho (guarda el nombre, no el producto). */
+  slug: string | null
 }
 
 /** Totales tal cual los devuelve el backend (carrito o pedido). Nunca se calculan en el cliente. */
@@ -75,7 +77,13 @@ export function SummaryDetails({ lines, couponCode, totals }: SummaryContentProp
       <ul className="flex flex-col gap-3">
         {lines.map((line) => (
           <li key={line.key} className="flex items-center gap-3">
-            <ProductImage url={line.imageUrl} width={56} height={56} className="size-14 shrink-0" />
+            <ProductImage
+              url={line.imageUrl}
+              width={56}
+              height={56}
+              illustration={{ slug: line.slug ?? '', variantName: line.variantName }}
+              className="size-14 shrink-0"
+            />
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{line.name}</p>
               {line.variantName && (

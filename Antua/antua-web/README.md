@@ -1,6 +1,6 @@
 # antua-web
 
-Tienda de Antojarte: React 19, TypeScript estricto, Vite 8, Tailwind CSS v4, GSAP, Three.js (solo en el hero), Zustand, Axios y Lucide. Para correr todo desde cero, ver el [README de la raíz](../README.md).
+Tienda de Antua: React 19, TypeScript estricto, Vite 8, Tailwind CSS v4, GSAP, Three.js (solo en el hero), Zustand, Axios y Lucide. Para correr todo desde cero, ver el [README de la raíz](../README.md).
 
 ## Configuración
 
