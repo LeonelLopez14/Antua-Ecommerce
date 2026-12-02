@@ -2,7 +2,8 @@
  * Borra los datos de prueba del seed. También borra los pedidos que incluyan productos
  * de prueba, porque no pueden existir sin ellos: por eso pide confirmación explícita.
  *
- *   pnpm seed:clean --yes
+ *   pnpm seed:clean --yes         # datos del seed de desarrollo (seed-…)
+ *   pnpm seed:demo:clean --yes    # datos de demostración (demo-…)
  *
  * Las tags se conservan: el catálogo real también las usa.
  * También borra los archivos de imagen que se subieron a esos productos desde el panel
@@ -13,11 +14,21 @@ import { join } from 'node:path';
 import dataSource from '../src/database/data-source';
 import { parseUploadsDir } from '../src/config/env.validation';
 import { UPLOADED_FILE_NAME } from '../src/admin/catalog/image-file';
+import {
+  DEMO_USERS_WHERE,
+  SEED_USERS_WHERE,
+} from '../src/database/seed-accounts';
 
-const SEED_PRODUCTS = `SELECT id FROM products WHERE slug LIKE 'seed-%'`;
+// --demo: borra los datos de demostración (`pnpm seed:demo`) en vez de los del seed de desarrollo.
+// Los prefijos son distintos, así que una limpieza nunca toca lo de la otra.
+const DEMO = process.argv.includes('--demo');
+const COMMAND = DEMO ? 'pnpm seed:demo:clean --yes' : 'pnpm seed:clean --yes';
+const PREFIX = DEMO ? 'demo-' : 'seed-';
+const SEED_PRODUCTS = `SELECT id FROM products WHERE slug LIKE '${PREFIX}%'`;
 const SEED_VARIANTS = `SELECT id FROM product_variants WHERE productId IN (${SEED_PRODUCTS})`;
-const SEED_USERS = `SELECT id FROM users WHERE email LIKE 'seed.%@antua.test'`;
-const SEED_COUPONS = `SELECT id FROM coupons WHERE code LIKE 'SEED%'`;
+// Seed: las cuentas de @antojarte.example y las viejas de @antua.test. Demo: las demo.* (ver seed-accounts.ts).
+const SEED_USERS = `SELECT id FROM users WHERE ${DEMO ? DEMO_USERS_WHERE : SEED_USERS_WHERE}`;
+const SEED_COUPONS = `SELECT id FROM coupons WHERE code LIKE '${DEMO ? 'DEMO' : 'SEED'}%'`;
 
 async function main() {
   if (process.env.NODE_ENV === 'production') {
@@ -28,7 +39,7 @@ async function main() {
 
   if (!process.argv.includes('--yes')) {
     throw new Error(
-      `Esto borra los datos seed- de "${database}" y los pedidos que los incluyan. Confirmá con: pnpm seed:clean --yes`,
+      `Esto borra los datos ${PREFIX} de "${database}" y los pedidos que los incluyan. Confirmá con: ${COMMAND}`,
     );
   }
 
@@ -55,7 +66,10 @@ async function main() {
     const variants = await ids(SEED_VARIANTS);
     const users = await ids(SEED_USERS);
     const coupons = await ids(SEED_COUPONS);
-    const orders = variants.length
+    // Los pedidos con productos de prueba y, además, todos los de las cuentas de prueba: una de
+    // esas cuentas puede haber comprado otro producto, y sin esto sus ítems frenaban el borrado
+    // (clave foránea de order_items).
+    const byProduct = variants.length
       ? (
           await manager.query<{ id: number }[]>(
             'SELECT DISTINCT orderId AS id FROM order_items WHERE variantId IN (?)',
@@ -63,6 +77,15 @@ async function main() {
           )
         ).map((row) => row.id)
       : [];
+    const byUser = users.length
+      ? (
+          await manager.query<{ id: number }[]>(
+            'SELECT id FROM orders WHERE userId IN (?)',
+            [users],
+          )
+        ).map((row) => row.id)
+      : [];
+    const orders = [...new Set([...byProduct, ...byUser])];
     const carts = users.length
       ? (
           await manager.query<{ id: number }[]>(

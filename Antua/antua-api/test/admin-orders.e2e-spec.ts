@@ -64,7 +64,10 @@ describe('panel: pedidos', () => {
     const res = await request(server())
       .post('/orders')
       .set('X-Guest-Token', guest)
-      .send({ ...SHIPPING_DATA, guest_email: 'cliente.invitado@antua.test' })
+      .send({
+        ...SHIPPING_DATA,
+        guest_email: 'cliente.invitado@antojarte.example',
+      })
       .expect(201);
     return res.body as { order: { id: number }; accessToken: string };
   }
@@ -159,14 +162,21 @@ describe('panel: pedidos', () => {
       await auth(request(server()).get(`/admin/orders/${order.id}`)).expect(200)
     ).body as OrderDetail;
 
+    // Un monto junto a la nota se rechaza entero (forbidNonWhitelisted): ni la nota se guarda.
     await auth(request(server()).patch(`/admin/orders/${order.id}/note`))
       .send({ note: 'Llamar antes de ir', total: 1, subtotal: 1 })
+      .expect(400);
+    await auth(request(server()).patch(`/admin/orders/${order.id}/note`))
+      .send({ note: 'Llamar antes de ir' })
       .expect(200);
     await auth(request(server()).patch(`/admin/orders/${order.id}`))
       .send({ total: 1 })
       .expect(404);
     await auth(request(server()).patch(`/admin/orders/${order.id}/status`))
       .send({ status: 'canceled', total: 1 })
+      .expect(400);
+    await auth(request(server()).patch(`/admin/orders/${order.id}/status`))
+      .send({ status: 'canceled' })
       .expect(200);
 
     const after = (
@@ -206,7 +216,7 @@ describe('panel: pedidos', () => {
 
     expect(await list('status=canceled')).toEqual([second.id]);
     expect(await list(`q=${first.id}`)).toEqual([first.id]);
-    expect(await list('q=invitado@antua')).toEqual([second.id, first.id]);
+    expect(await list('q=invitado@antojarte')).toEqual([second.id, first.id]);
     expect(await list('from=2026-11-14&to=2026-11-14')).toEqual([first.id]);
     expect(await list('from=2026-11-15&to=2026-11-15')).toEqual([second.id]);
     await auth(
