@@ -51,7 +51,7 @@ Nota al pie (pequeña): Antua es una marca ficticia creada para un proyecto de p
 No. Podés comprar como invitado. Si creás una cuenta, vas a poder ver tus pedidos, guardar direcciones y dejar reseñas.
 
 **¿Cuánto cuesta el envío?**
-El envío tiene un costo fijo que ves en el carrito antes de confirmar el pedido. Siempre lo verás junto al total.
+El envío tiene un costo fijo que ves en el carrito antes de confirmar el pedido, siempre junto al total. A partir de cierto monto es gratis: el carrito te avisa cuánto te falta.
 
 **¿Cuánto tarda en llegar mi pedido?**
 El plazo estimado aparece en el carrito y en el checkout. Si todavía no lo ves, escribinos y te lo confirmamos.
@@ -149,7 +149,7 @@ Al usar este sitio o hacer un pedido, aceptás estos términos. Si no estás de 
 Antua es una marca ficticia y este sitio es un proyecto de práctica. Los pedidos que se hagan aquí no corresponden a una venta real salvo que se indique lo contrario.
 
 **3. Productos y precios**
-Los precios se muestran en pesos uruguayos (UYU). El precio que se aplica a tu pedido es el que confirmás antes de crearlo. Si el precio cambia mientras comprás, te lo avisamos y te pedimos que lo confirmes de nuevo.
+Los precios se muestran en pesos uruguayos (UYU) e incluyen IVA. El precio que se aplica a tu pedido es el que confirmás antes de crearlo. Si el precio cambia mientras comprás, te lo avisamos y te pedimos que lo confirmes de nuevo.
 
 **4. Pedidos**
 Tu pedido se registra cuando completás el checkout. Podemos rechazar o cancelar un pedido por falta de stock, errores evidentes de precio o datos incompletos. Si pasa, te avisamos y devolvemos lo que hayas pagado.
@@ -158,7 +158,7 @@ Tu pedido se registra cuando completás el checkout. Podemos rechazar o cancelar
 El pago se realiza por los medios que el sitio ofrezca en cada momento. No almacenamos datos de tarjetas.
 
 **6. Envíos**
-El envío tiene un costo fijo informado antes de confirmar el pedido. Los plazos son estimados y pueden variar. Es tu responsabilidad ingresar una dirección correcta.
+El envío tiene un costo fijo informado antes de confirmar el pedido, y es gratis a partir del monto que indica el carrito. Los plazos son estimados y pueden variar. Es tu responsabilidad ingresar una dirección correcta.
 
 **7. Cambios y devoluciones**
 Por tratarse de alimentos, no aceptamos devoluciones salvo producto dañado o error nuestro, reportado dentro de las 48 horas de recibido, con foto y número de pedido.
