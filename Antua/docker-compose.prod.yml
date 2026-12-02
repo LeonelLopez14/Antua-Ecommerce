@@ -32,6 +32,7 @@ x-api-env: &api-env
   JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en .env.prod}
   JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
   SHIPPING_FLAT_RATE: ${SHIPPING_FLAT_RATE:?Definí SHIPPING_FLAT_RATE en .env.prod}
+  SHIPPING_FREE_FROM: ${SHIPPING_FREE_FROM:-}
   SHIPPING_ETA_DAYS: ${SHIPPING_ETA_DAYS:-}
   # URL pública del sitio (enlaces de los correos). FRONTEND_URL queda como nombre anterior.
   # Sin "?" anidado: algunas versiones de Compose lo evalúan aunque PUBLIC_URL tenga valor. Que sea

@@ -12,7 +12,14 @@ import {
 
 interface CartBody {
   cart: { items: { id: number }[]; coupon: { code: string } | null };
-  summary: { shippingEtaDays: number | null };
+  summary: {
+    subtotal: number;
+    discount: number;
+    shipping: number;
+    total: number;
+    freeShippingFrom: number | null;
+    shippingEtaDays: number | null;
+  };
   warnings: { code: string; couponCode: string; minAmount: number }[];
 }
 
@@ -71,6 +78,51 @@ describe('respuesta del carrito', () => {
       .set('X-Guest-Token', token)
       .expect(200);
     expect((again.body as CartBody).warnings).toEqual([]);
+  });
+
+  it('envío gratis desde el umbral, en el carrito y en el pedido (con el descuento ya aplicado)', async () => {
+    // setup-env.ts: envío de 250, gratis desde 20000.
+    const { variant } = await createProduct(db, 'cara', 10000, 10);
+    await createCoupon(db, 'BAJA', { discount_value: 100 });
+    const token = await newGuestToken(app);
+
+    const one = await addItem(token, variant.id, 1);
+    expect(one.summary).toMatchObject({
+      subtotal: 10000,
+      shipping: 250,
+      total: 10250,
+      freeShippingFrom: 20000,
+    });
+
+    const two = await addItem(token, variant.id, 1);
+    expect(two.summary).toMatchObject({
+      subtotal: 20000,
+      shipping: 0,
+      total: 20000,
+    });
+
+    // Un cupón que baja la compra por debajo del umbral vuelve a cobrar el envío.
+    const withCoupon = await request(app.getHttpServer())
+      .post('/cart/coupon')
+      .set('X-Guest-Token', token)
+      .send({ couponCode: 'BAJA' })
+      .expect(201);
+    expect((withCoupon.body as CartBody).summary).toMatchObject({
+      discount: 100,
+      shipping: 250,
+      total: 20150,
+    });
+
+    // El pedido cobra lo mismo que mostró el carrito.
+    const order = await request(app.getHttpServer())
+      .post('/orders')
+      .set('X-Guest-Token', token)
+      .send({ ...SHIPPING_DATA, guest_email: 'umbral@antua.example' })
+      .expect(201);
+    expect(
+      (order.body as { order: { shipping_amount: number; total: number } })
+        .order,
+    ).toMatchObject({ shipping_amount: 250, total: 20150 });
   });
 
   it('informa el plazo de envío en el carrito y lo guarda en el pedido', async () => {

@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import {
   assertDemoPassword,
   assertNotProduction,
+  demoVariantPrices,
   loadDemoData,
-  variantPrices,
 } from '../../scripts/seed-demo';
 
 describe('seed:demo', () => {
@@ -88,12 +88,44 @@ describe('seed:demo', () => {
     }
   });
 
-  it('x6 y x12 con un descuento por cantidad, redondeado a 10 pesos', () => {
-    expect(variantPrices(130)).toEqual({ x1: 130, x6: 720, x12: 1330 });
+  it('precios con la regla de Antua: x6 y x12 con descuento, packs con el promedio', () => {
+    const bySlug = (slug: string) =>
+      data.products.find((p) => p.slug === slug)!;
+    expect(
+      demoVariantPrices(bySlug('demo-clasica-chips'), data.products),
+    ).toEqual({
+      x1: 150,
+      x6: 840,
+      x12: 1580,
+    });
+    // Sin gluten: 150 × 1,25.
+    expect(demoVariantPrices(bySlug('demo-coco-limon'), data.products).x1).toBe(
+      190,
+    );
+    // Vegana y sin azúcar: 150 × 1,15 × 1,20 = 207.
+    expect(
+      demoVariantPrices(bySlug('demo-datiles-nuez'), data.products).x1,
+    ).toBe(210);
+    // La caja sin gluten cuesta lo mismo que las sin gluten que incluye.
+    expect(
+      demoVariantPrices(bySlug('demo-caja-sin-gluten'), data.products),
+    ).toEqual(
+      demoVariantPrices(bySlug('demo-almendra-naranja'), data.products),
+    );
     for (const product of data.products) {
-      const p = variantPrices(product.price);
+      const p = demoVariantPrices(product, data.products);
       expect(p.x6).toBeLessThan(p.x1 * 6);
       expect(p.x12).toBeLessThan(p.x6 * 2);
     }
+  });
+
+  it('un pack que incluye una galleta inexistente falla con un mensaje claro', () => {
+    const pack = {
+      ...data.products[0],
+      pricing: { pack_of: ['demo-no-existe'] },
+    };
+    expect(() => demoVariantPrices(pack, data.products)).toThrow(
+      'demo-no-existe',
+    );
   });
 });

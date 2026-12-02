@@ -102,8 +102,8 @@ describe('panel: exportaciones CSV', () => {
     expect(cells.slice(10)).toEqual([
       '3000.00',
       '0.00',
-      '1500.00',
-      '4500.00',
+      '250.00',
+      '3250.00',
       'UYU',
     ]);
     // Ni el email, ni el teléfono, ni la calle, ni tokens o hashes.

@@ -40,6 +40,12 @@ import { Review } from '../src/reviews/entities/review.entity';
 import { Tag } from '../src/tags/entities/tag.entity';
 import { User, UserRole } from '../src/users/entities/user.entity';
 import { demoEmail } from '../src/database/seed-accounts';
+import {
+  packPrice,
+  PRICE_RULE,
+  variantPrice,
+  type BoxSize,
+} from '../src/products/pricing';
 
 export interface DemoData {
   tags: { name: string; slug: string }[];
@@ -47,7 +53,11 @@ export interface DemoData {
     slug: string;
     name: string;
     tags: string[];
-    price: number;
+    /**
+     * Precio: sale de la regla (src/products/pricing.ts) con las etiquetas. `traits` suma rasgos
+     * (`rellena`, `premium`); un pack surtido lleva `pack_of` y cuesta el promedio de esas galletas.
+     */
+    pricing?: { traits?: string[]; pack_of?: string[] };
     description: string;
     ingredients: string;
     allergens: string;
@@ -70,12 +80,34 @@ export interface DemoData {
 /** Lo que se agrega a cada texto para que nadie lo confunda con un producto o una opinión real. */
 export const EXAMPLE_NOTE = ' (Producto de ejemplo.)';
 
-/** x6 y x12 con un pequeño descuento por cantidad, redondeado a 10 pesos. */
-export const variantPrices = (unit: number) => ({
-  x1: unit,
-  x6: Math.round((unit * 6 * 0.92) / 10) * 10,
-  x12: Math.round((unit * 12 * 0.85) / 10) * 10,
-});
+type DemoProduct = DemoData['products'][number];
+
+/** Precios de x1, x6 y x12 de un producto de demostración, con la regla de precios de Antua. */
+export function demoVariantPrices(
+  product: DemoProduct,
+  all: readonly DemoProduct[],
+): Record<BoxSize, number> {
+  const traitsOf = (p: DemoProduct) => [
+    ...p.tags,
+    ...(p.pricing?.traits ?? []),
+  ];
+  const packOf = product.pricing?.pack_of?.map((slug) => {
+    const included = all.find((p) => p.slug === slug);
+    if (!included) {
+      throw new Error(
+        `El pack ${product.slug} incluye ${slug}, que no existe.`,
+      );
+    }
+    return traitsOf(included);
+  });
+  const sizes = Object.keys(PRICE_RULE.boxes) as BoxSize[];
+  return Object.fromEntries(
+    sizes.map((size) => [
+      size,
+      packOf ? packPrice(packOf, size) : variantPrice(traitsOf(product), size),
+    ]),
+  ) as Record<BoxSize, number>;
+}
 
 /** La misma política que el registro y `admin:create`. */
 export function assertDemoPassword(name: string, value: string | undefined) {
@@ -152,11 +184,11 @@ async function main() {
           description: `${item.description}${EXAMPLE_NOTE}`,
           ingredients: item.ingredients,
           allergens: item.allergens,
-          base_price: item.price,
+          base_price: demoVariantPrices(item, data.products).x1,
           is_active: true,
         },
       );
-      const prices = variantPrices(item.price);
+      const prices = demoVariantPrices(item, data.products);
       for (const [name, price] of Object.entries(prices)) {
         const sku = `DEMO-${item.slug.replace(/^demo-/, '').toUpperCase()}-${name.toUpperCase()}`;
         await saveBy(
