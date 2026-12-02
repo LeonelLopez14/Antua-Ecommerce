@@ -15,8 +15,8 @@ Tienda online de galletas caseras, hecha de punta a punta como proyecto de prác
 
 | | |
 |---|---|
-| ![Home con la galleta en 3D](Antua/antua-web/docs/media/home.jpg) | ![Tienda con filtros](Antua/antua-web/docs/media/tienda.jpg) |
-| **Home.** Galleta en 3D (Three.js) sobre una imagen fija que carga al instante | **Tienda.** Filtros por categoría y precio, en la URL |
+| ![Home con el paquete de Antua](Antua/antua-web/docs/media/home.jpg) | ![Tienda con filtros](Antua/antua-web/docs/media/tienda.jpg) |
+| **Home.** Un paquete en 3D (Three.js) que se rasga con el scroll; sin WebGL o con movimiento reducido, la misma escena en SVG | **Tienda.** Filtros por categoría y precio, en la URL |
 | ![Ficha de producto](Antua/antua-web/docs/media/ficha.jpg) | ![Carrito](Antua/antua-web/docs/media/carrito.jpg) |
 | **Ficha.** Variantes x1/x6/x12, alérgenos y reseñas | **Carrito.** Lateral, con cupón; el servidor calcula los montos |
 | ![Checkout](Antua/antua-web/docs/media/checkout.jpg) | ![Panel de administración](Antua/antua-web/docs/media/panel.jpg) |
@@ -59,8 +59,8 @@ flowchart LR
 Requisitos: **Node.js 24**, **pnpm 10** (`npm i -g pnpm@10`) y **Docker**.
 
 ```bash
-git clone <url-de-este-repo> antojarte
-cd antojarte/Antua
+git clone <url-de-este-repo> antua
+cd antua/Antua
 pnpm install
 
 # Configuración local. Los ejemplos ya funcionan juntos; para algo más que probar,

@@ -17,8 +17,8 @@ The interface is in Spanish (Uruguay).
 
 | | |
 |---|---|
-| ![Home with the 3D cookie](Antua/antua-web/docs/media/home.jpg) | ![Shop with filters](Antua/antua-web/docs/media/tienda.jpg) |
-| **Home.** A 3D cookie (Three.js) over a still image that loads instantly | **Shop.** Category and price filters, kept in the URL |
+| ![Home with the Antua package](Antua/antua-web/docs/media/home.jpg) | ![Shop with filters](Antua/antua-web/docs/media/tienda.jpg) |
+| **Home.** A 3D package (Three.js) that tears open as you scroll; without WebGL or with reduced motion, the same scene in SVG | **Shop.** Category and price filters, kept in the URL |
 | ![Product page](Antua/antua-web/docs/media/ficha.jpg) | ![Cart](Antua/antua-web/docs/media/carrito.jpg) |
 | **Product page.** x1/x6/x12 variants, allergens and reviews | **Cart.** Side drawer with coupons; the server computes every amount |
 | ![Checkout](Antua/antua-web/docs/media/checkout.jpg) | ![Admin panel](Antua/antua-web/docs/media/panel.jpg) |
@@ -61,8 +61,8 @@ flowchart LR
 Requirements: **Node.js 24**, **pnpm 10** (`npm i -g pnpm@10`) and **Docker**.
 
 ```bash
-git clone <this-repo-url> antojarte
-cd antojarte/Antua
+git clone <this-repo-url> antua
+cd antua/Antua
 pnpm install
 
 # Local configuration. The examples already work together; for anything beyond a quick try,
