@@ -24,7 +24,7 @@ El progreso va de 0 a 1 a lo largo del recorrido fijo: 320 % del alto de la pant
 
 | Etapa | Progreso | Qué pasa |
 | --- | --- | --- |
-| `rest` | 0–0,10 | Paquete cerrado con el logo, flotando. Bienvenida (el h1) y "Bajá para abrir el paquete". |
+| `rest` | 0–0,10 | Paquete cerrado con el logo, flotando. Bienvenida (el h1) con "Ver galletas" y "Ver packs", y "Bajá para abrir el paquete". |
 | `tear` | 0,08–0,30 | La línea de rasgado avanza de izquierda a derecha. La franja se separa y se curva hacia afuera. |
 | `peel` | 0,22–0,42 | La franja gira sobre su bisagra derecha y se va. El paquete se inclina hacia la cámara y se ve la boca oscura. Frase "Mirá lo que hay adentro.". |
 | `emerge` | 0,36–0,66 | Las galletas salen por la abertura, una tras otra, y se acomodan en abanico. |
@@ -95,6 +95,7 @@ QA_BASE_URL=http://localhost:4173 node qa/package-captures.ts
 - **Un único h1** ("Hechas para darte un gustito."), en HTML como el resto de los textos, que se pueden seleccionar y leer con lector de pantalla. El canvas y los SVG son decorativos (`aria-hidden`).
 - **"Saltar la animación"** es el primer enlace de la sección: aparece al enfocarlo y lleva al contenido que sigue (`#despues-del-paquete`).
 - **El botón de pausa** detiene la flotación en reposo (WCAG 2.2.2). El resto del movimiento lo maneja el scroll del visitante.
+- **Los enlaces a la tienda están desde el principio**, en la bienvenida: nadie tiene que recorrer la animación para comprar. Cuando esa capa se va, sus enlaces salen también del orden de tabulación (el h1 se queda).
 - **Si el foco llega a los enlaces finales antes de que se vean**, el scroll se lleva al final del recorrido (`revealFinale`). Nada queda enfocado sin verse.
 - **La frase intermedia** se oculta también para tecnologías de asistencia cuando no se ve. La capa final no se oculta, para que Tab pueda llegar a sus enlaces.
 - **Tests:**

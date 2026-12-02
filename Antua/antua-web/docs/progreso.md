@@ -1426,3 +1426,86 @@ Todo en [`seguridad.md`](seguridad.md): 16 hallazgos (8 corregidos, 4 pendientes
 - **Stack de producción reconstruido con el código final:** cabeceras "todo cumple", salud OK, `/licencias.md` y el aviso de GSAP en el bundle.
 - **`/web-interface-guidelines`:** sobre los archivos tocados de `src/` (solo tests), sin hallazgos.
 - **Repo:** `check-repo.sh` sin archivos prohibidos ni secretos.
+
+## 01/12/2026: Fase 18, marca Antua, logo, ilustraciones y Home con el paquete 3D (`docs/prompt-fase-18-marca-ilustraciones-3d.md`)
+
+Rama `feat/fase-18-marca-ilustraciones-3d`, creada desde `feat/fase-16-seguridad-presentacion`. La Fase 17 no tiene rama (no se ejecutó), y ni la 16 ni la 17 están en `main`.
+
+### Línea base
+
+- **Tests:** API con 138 unit y 160 e2e; front con 61 unit.
+- **Bundle:** `index` 321,08 kB (102,12 gzip), Home 58,25 kB (23,27 gzip), `Cookie3D` 887,5 kB (236,88 gzip).
+- **Lighthouse Home:** móvil 90 (LCP 3,2 s, TBT 14 ms), escritorio 99. Está en `docs/qa/lighthouse/fase18-antes/`.
+- **Base de prueba:** un contenedor propio, `antua-f18-mysql` (puerto 3318). Se hizo un dump antes de cargar el seed y los datos de demostración. El entorno de desarrollo (`antua-mysql`) no se tocó.
+
+### 18.1: la marca pasa a llamarse Antua
+
+- **Qué cambió:** "Antojarte" pasó a "Antua" en textos, metadatos, correos, dominios de ejemplo (`antua.example`, `antua.lan`), tests y docs vigentes. Fueron 97 archivos.
+- **Qué no cambió, a propósito:** los identificadores de infraestructura. Son el proyecto de Compose (`name: antojarte`), las imágenes, las unidades de systemd, el usuario del servidor y las rutas de `/opt` y `/var/backups`. Renombrar el proyecto cambia los volúmenes: queda como decisión abierta (DESIGN.md §12, punto 7).
+- **Cuentas de demostración:** el seed limpia también las del dominio anterior.
+- **Usos de "antojarte" como verbo:** no había.
+
+### 18.2: logo
+
+- **Geometría:** una sola fuente, `src/brand/logoGeometry.ts`: la galleta mordida con chips.
+- **Componente:** `<Logo>` con las variantes `full`, `mark` y `mono` y el nombre accesible "Antua, ir al inicio". Lo usan el header, el footer (`mono`), las páginas de error y los correos.
+- **`pnpm assets:marca`:** genera:
+  - `favicon.svg` y `favicon.ico`;
+  - los íconos de 192 y 512 y `apple-touch-icon`;
+  - `og-antua.png` (1200×630);
+  - `site.webmanifest`;
+  - el logo de los correos, como adjunto `cid:`, sin imágenes remotas.
+
+### 18.3: ilustraciones de producto
+
+- **Ilustraciones:** `src/illustrations/`, una por cada uno de los 24 tipos del catálogo, más la genérica, con el mapeo tipado y la presentación por variante (x1, bandeja de 6, caja de 12, regalo) y sus insignias.
+- **Catálogo:** `docs/catalogo-visual.md`.
+- **Dónde se usan:** cards, ficha, selector de variante, carrito, checkout, correos del pedido, estados vacíos, 404, error y panel.
+- **`pnpm assets:ilustraciones`:** 74 SVG en `public/ilustraciones/` (510 kB en total, unos 4 kB por galleta suelta) y las de los correos. La CI controla que estén al día con `--check`.
+- **Página de revisión:** `/dev/ilustraciones`, que solo existe en desarrollo.
+- **Datos de demostración:** `seed:demo` ya no crea imágenes. Se borraron `qa/demo-images.ts` y `public/demo`.
+- **Encontrado en las capturas:** en modo oscuro, el círculo decorativo del fondo quedaba gris. Ahora casi desaparece, con un test.
+
+### 18.4: Home con el paquete 3D
+
+- **Secuencia:**
+  - el paquete cerrado flota con el logo;
+  - "Bajá para abrir el paquete" lleva al rasgado y al despegue de la franja;
+  - el paquete se inclina, se ve la boca y salen las galletas en abanico (5 en escritorio y 3 en teléfonos, de tipos reales);
+  - la cámara llega a la protagonista (`cookieConfig` sin cambios) y aparecen "Una para cada antojo." y sus enlaces.
+- **Cómo se mueve:** GSAP ScrollTrigger con pin y scrub; el recorrido es del 320 % en escritorio y del 240 % en teléfonos, y es reversible.
+- **Rasgado:** dos mallas que comparten el borde dentado. Por qué no un shader: [decisiones.md](decisiones.md) §11.
+- **Carga:**
+  - Three.js en un chunk diferido (`PackageScene`), montado después de la carga y con la sección a la vista;
+  - mientras tanto, un póster SVG del mismo tamaño y "Cargando el paquete…";
+  - se pausa fuera de pantalla y con la pestaña oculta;
+  - `dpr` 1 en teléfonos.
+- **Fallbacks:** con movimiento reducido, sin WebGL por hardware o si falla, composición estática en SVG con el paquete abierto.
+- **Accesibilidad:**
+  - un único h1 y textos HTML en tres capas;
+  - "Saltar la animación";
+  - pausa de la flotación;
+  - el foco en los enlaces finales lleva el scroll hasta mostrarlos.
+- **Se fueron:** `Hero`, `HeroCookieStage`, `Cookie3D`, `GltfCookie`, `hero-cookie.webp` y `qa/hero-poster.ts`. Los packs quedaron como sección propia ("Elegí cuántas querés").
+- **Capturas:** 24, en `docs/capturas/fase-18/`, generadas con `qa/package-captures.ts`. En la primera tanda aparecieron cuatro problemas, todos corregidos:
+  - borde duro del canvas a la izquierda: ahora se difumina con una máscara;
+  - pantalla sin texto a mitad del recorrido: se sumó "Mirá lo que hay adentro.";
+  - la boca del paquete no se veía: ahora el paquete se inclina;
+  - en teléfonos, las galletas de los costados quedaban afuera: el abanico se cierra.
+- **Encontrado en Firefox y WebKit (compra de invitado):** en la versión animada, "Ver galletas" solo existía en la capa final, así que al entrar no había un enlace a la tienda a la vista. Ahora los enlaces están también en la bienvenida, con un e2e; en teléfonos, la escena bajó al 40 % de la pantalla para no tocarlos.
+- **Guía:** [guia-paquete-3d.md](guia-paquete-3d.md).
+
+### 18.5: documentación y check final
+
+- **Docs:** DESIGN.md (§10 nueva: logo, ilustraciones y reglas de movimiento con el scroll), decisiones 9 a 11, estado-frontend, créditos, CLAUDE.md y README (las capturas de `docs/media/` se regeneraron con la marca nueva).
+- **`/web-interface-guidelines`:** sobre los archivos nuevos. Salió `text-balance` en el h2 de packs y se documentó la excepción de colores de `PackageArt`.
+- **API:** lint OK, 138 unit y 160 e2e.
+- **Front:** tipos, lint y build OK, 76 unit.
+- **Playwright** (escritorio, mobile, Firefox y WebKit): 62 pasan y 52 se saltean (teclado solo en escritorio; matriz de axe en un proyecto; panel sin `QA_ADMIN_EMAIL`).
+  - En una primera corrida fallaron 8: 2 de Firefox y WebKit eran el bug de los enlaces (arriba) y 6 eran del entorno.
+  - Las 6 del entorno: datos de demostración cargados que empujaban a "Clásica con chips" fuera de la primera página, `admin:create` sin las variables de la base de prueba, y el producto 1 que no existe en esa base.
+- **Bundle:**
+  - `index`: 335,37 kB (107,21 gzip). Son 5 kB gzip más, por las ilustraciones, no por Three.
+  - Home: 64,30 kB (25,50 gzip).
+  - `PackageScene`: 891,89 kB (238,43 gzip), diferido.
+- **Lighthouse Home** (`docs/qa/lighthouse/fase18-despues/`): móvil 90 (LCP 3,1 s, TBT 25 ms) y escritorio 99. Accesibilidad, buenas prácticas y SEO en 100. Lighthouse no tiene GPU, así que mide la composición estática.
