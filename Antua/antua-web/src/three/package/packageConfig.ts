@@ -113,7 +113,7 @@ export const packageConfig: PackageConfig = {
       shadow: 'rgba(0, 0, 0, 0.6)',
       envIntensity: 1.2,
       glow: 0,
-      basicOpacity: 0.55,
+      basicOpacity: 0.4,
       contactShadow: 0.1,
       background: '#151515',
     },

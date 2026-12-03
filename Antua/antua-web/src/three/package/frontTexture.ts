@@ -1,6 +1,7 @@
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
 import { LOGO_CHIPS, LOGO_COOKIE_PATH, LOGO_FACE_PATH, LOGO_PALETTES, LOGO_SIZE } from '../../brand/logoGeometry'
 import { createRng } from '../cookie/noise'
+import { loadAccentFont } from '../../lib/accentFont'
 import type { PackageConfig, PackageTheme } from './packageConfig'
 
 /** Fuentes del sticker: tienen que estar cargadas antes de dibujar (si no, sale una de reemplazo). */
@@ -108,7 +109,9 @@ export function createStickerTexture(config: PackageConfig, theme: PackageTheme,
 
   draw()
   if (typeof document !== 'undefined' && 'fonts' in document) {
-    void Promise.all(STICKER_FONTS.map((font) => document.fonts.load(font)))
+    // Caveat se registra aparte (lib/accentFont.ts): primero esa promesa, después las dos fuentes.
+    void loadAccentFont()
+      .then(() => Promise.all(STICKER_FONTS.map((font) => document.fonts.load(font))))
       .then(() => document.fonts.ready)
       .then(draw, () => undefined)
   }

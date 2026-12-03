@@ -60,16 +60,10 @@
 
 /*
   Caveat (manuscrita, OFL): SOLO para el eslogan "Galletas caseras" y pequeños acentos de marca
-  (token --font-accent, DESIGN.md §3). Un peso. No es crítica: no se precarga; el paquete 3D espera
-  a que cargue antes de dibujar su frente (src/three/package/frontTexture.ts).
+  (token --font-accent, DESIGN.md §3). No se declara acá a propósito: pesa 50 kB y el navegador la
+  bajaría con la carga inicial. La registra src/lib/accentFont.ts cuando la página ya cargó; hasta
+  entonces el token usa la cursiva del sistema.
 */
-@font-face {
-  font-family: "Caveat";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2") format("woff2");
-}
 /*
   Modo oscuro: sigue la preferencia del sistema por defecto.
   Override manual: clase .dark o .light en <html> (DESIGN.md §9).

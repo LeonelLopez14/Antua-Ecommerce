@@ -107,9 +107,17 @@ function useSelection(items: CookieChoice[], initialIndex: number) {
  * siempre. Para prefers-reduced-motion, sin WebGL acelerado o si falla el 3D. Sin pin ni animación.
  */
 function StaticHero() {
-  const catalog = useCookieCatalog()
+  // Las 25 miniaturas y la ilustración grande se dibujan (y el catálogo se pide) recién cuando el
+  // bloque se acerca a la pantalla y la página ya cargó: no compiten con el primer pintado (LCP) ni
+  // bloquean el hilo principal. El lugar ya está reservado, así que aparecer no mueve nada.
+  const idle = useAfterLoadIdle()
+  const blockRef = useRef<HTMLDivElement>(null)
+  const near = useInView(blockRef, '300px', false)
+  const [seen, setSeen] = useState(false)
+  if (near && idle && !seen) setSeen(true)
+  const catalog = useCookieCatalog(seen)
   const selection = useSelection(catalog.items, catalog.initialIndex)
-  const current = catalog.items[selection.index]
+  const current = seen ? catalog.items[selection.index] : undefined
   return (
     <section aria-labelledby="hero-title" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
       <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 md:grid-cols-2 md:gap-12">
@@ -119,14 +127,22 @@ function StaticHero() {
         </div>
         <PackageArt variant="open" className="mx-auto h-auto w-full max-w-md" />
       </div>
-      {/* El mismo selector del final animado, con la ilustración como imagen principal. */}
-      {current && (
-        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] items-center gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
+      {/*
+        El mismo selector del final animado, con la ilustración como imagen principal. El lugar está
+        reservado desde el principio (alto mínimo) para que, al aparecer, no empuje lo que sigue (CLS).
+        Si la API falla, el espacio se libera.
+      */}
+      {catalog.status !== 'error' && (
+        <div ref={blockRef} className="mt-12 grid min-h-[40rem] grid-cols-[minmax(0,1fr)] items-center gap-6 md:min-h-[21rem] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
+          {current && (
+            <>
           <CookieIllustration slug={current.slug} tags={current.tags} className="mx-auto block w-full max-w-xs rounded-card" />
           <div>
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.1] font-bold text-balance">Una para cada antojo.</h2>
             <CookieSelector className="mt-4 max-w-md" items={catalog.items} index={selection.index} onSelect={selection.select} />
           </div>
+            </>
+          )}
         </div>
       )}
     </section>
@@ -171,7 +187,8 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
   // La flotación en reposo no para sola: WCAG 2.2.2 pide poder pausarla.
   const [paused, setPaused] = useState(false)
   const mount3D = idle && (inView || ready)
-  const catalog = useCookieCatalog()
+  // El selector solo aparece al final del recorrido: el catálogo se pide cuando la escena ya está lista.
+  const catalog = useCookieCatalog(ready)
   const selection = useSelection(catalog.items, catalog.initialIndex)
   const selected = catalog.items[selection.index]
   // La escena cambia la galleta del centro recién cuando el usuario elige otra: hasta ahí, la protagonista.
@@ -282,7 +299,7 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
             <div
               ref={dragRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-[15%] top-[10%] bottom-[15%] z-10 touch-pan-y"
+              className="pointer-events-none absolute inset-x-[15%] top-[10%] bottom-[15%] z-10 touch-pan-y select-none"
               onPointerDown={(event) => {
                 dragStart.current = event.clientX
               }}
@@ -348,7 +365,7 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
               <h2 className="font-display text-[clamp(1.75rem,4vw,3.25rem)] leading-[1.1] font-bold text-balance md:mt-3">
                 Una para cada antojo.
               </h2>
-              {catalog.items.length > 0 ? (
+              {idle && catalog.items.length > 0 ? (
                 <CookieSelector className="mt-3 md:mt-5" items={catalog.items} index={selection.index} onSelect={selection.select} />
               ) : (
                 <p className="mt-4 text-lg leading-relaxed text-text-main/85 dark:text-dark-text-secondary">

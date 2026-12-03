@@ -35,7 +35,7 @@ const OPEN_COOKIES: PlacedCookie[] = [
 ]
 
 const withNodes = (list: PlacedCookie[]) =>
-  list.map((c) => ({ ...c, nodes: buildIllustration(COOKIE_LOOKS[c.slug] ?? GENERIC_LOOK, { tile: null }) }))
+  list.map((c) => ({ ...c, nodes: buildIllustration(COOKIE_LOOKS[c.slug] ?? GENERIC_LOOK, { tile: null, detail: 'low' }) }))
 
 interface PackageArtProps {
   /** `closed`: el paquete sellado (póster mientras carga el 3D). `open`: abierto, con galletas saliendo. */

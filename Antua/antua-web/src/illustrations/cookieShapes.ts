@@ -60,6 +60,11 @@ export interface IllustrationOptions {
   tile?: string | null
   /** Radio del azulejo. 0 cuando lo recorta un contenedor redondeado (imagen de producto). */
   tileRadius?: number
+  /**
+   * `low`: sin migas ni granulado. Para galletas que se ven chicas o tapadas (el paquete en SVG de la
+   * Home): menos nodos en el DOM y menos trabajo en la carga, sin cambio visible a ese tamaño.
+   */
+  detail?: 'full' | 'low'
 }
 
 /** Un nodo SVG plano. `part` marca piezas que el renderizador React adapta al tema oscuro. */
@@ -326,7 +331,7 @@ function textureNodes(look: CookieLook, rand: () => number, cx: number, cy: numb
 }
 
 /** Una galleta completa: sombra, borde, cara, brillo, textura y toppings. */
-function cookieNodes(look: CookieLook, cx: number, cy: number, r: number, seedOffset: number, scale: number, withShadow = true): SvgNode {
+function cookieNodes(look: CookieLook, cx: number, cy: number, r: number, seedOffset: number, scale: number, withShadow = true, low = false): SvgNode {
   const rand = rng(look.seed * 101 + seedOffset)
   const s = r / 70
   // Galletas chicas (bandejas de 6 y 12): círculos simples y sin migas. A ese tamaño se ven igual
@@ -363,7 +368,7 @@ function cookieNodes(look: CookieLook, cx: number, cy: number, r: number, seedOf
         tag: 'ellipse',
         attrs: { cx: r1(cx - r * 0.38), cy: r1(cy - r * 0.44), rx: r1(r * 0.17), ry: r1(r * 0.08), fill: '#FFFFFF', opacity: 0.16, transform: `rotate(-30 ${r1(cx - r * 0.38)} ${r1(cy - r * 0.44)})` },
       },
-      ...(small ? [] : textureNodes(look, rand, cx, cy, r)),
+      ...(small || low ? [] : textureNodes(look, rand, cx, cy, r)),
       ...toppingNodes(look, rand, cx, cy, r, scale),
     ],
   }
@@ -478,7 +483,7 @@ function badgeNodes(badges: readonly Badge[]): SvgNode[] {
 
 /** Dibujo completo de una ilustración, como árbol de nodos. */
 export function buildIllustration(look: CookieLook, options: IllustrationOptions = {}): SvgNode[] {
-  const { presentation = 'x1', gift = false, badges = [], bite = false, tile = SECOND, tileRadius = 28 } = options
+  const { presentation = 'x1', gift = false, badges = [], bite = false, tile = SECOND, tileRadius = 28, detail = 'full' } = options
   const nodes: SvgNode[] = []
   if (tile) nodes.push({ tag: 'rect', attrs: { width: 200, height: 200, rx: tileRadius, fill: tile }, part: 'tile' })
   // Círculo de fondo: decoración plana del azulejo (no con la mordida, que va en esa esquina, ni sin
@@ -488,7 +493,7 @@ export function buildIllustration(look: CookieLook, options: IllustrationOptions
   if (presentation === 'x1' && gift) {
     nodes.push(...giftNodes(look))
   } else if (presentation === 'x1') {
-    nodes.push(cookieNodes(look, 100, 100, 70, 0, 1))
+    nodes.push(cookieNodes(look, 100, 100, 70, 0, 1, true, detail === 'low'))
     if (bite) {
       // Mordida: dos círculos del color del fondo que muerden el borde (arriba a la derecha).
       nodes.push({ tag: 'circle', attrs: { cx: 158, cy: 52, r: 22, fill: tile ?? '#FFFBE9' }, part: 'bite' })

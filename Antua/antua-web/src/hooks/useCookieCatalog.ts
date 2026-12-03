@@ -26,10 +26,12 @@ type State = { status: 'loading' | 'error'; items: [] } | { status: 'ready'; ite
  * Las galletas del catálogo que tienen diseño propio (ilustración y 3D), con nombre, descripción corta
  * y precio "desde" de la API. Si la API falla, la lista queda vacía y la Home se ve igual sin selector.
  */
-export function useCookieCatalog(): State & { initialIndex: number } {
+export function useCookieCatalog(enabled = true): State & { initialIndex: number } {
   const [state, setState] = useState<State>({ status: 'loading', items: [] })
 
+  // `enabled`: se pide recién cuando hace falta (el selector no es parte del primer pintado).
   useEffect(() => {
+    if (!enabled) return
     const controller = new AbortController()
     fetchProducts(controller.signal)
       .then((products) => {
@@ -48,7 +50,7 @@ export function useCookieCatalog(): State & { initialIndex: number } {
         if (!controller.signal.aborted) setState({ status: 'error', items: [] })
       })
     return () => controller.abort()
-  }, [])
+  }, [enabled])
 
   const featured = state.items.findIndex((item) => (FEATURED_SLUGS as readonly string[]).includes(item.slug))
   return { ...state, initialIndex: Math.max(0, featured) }
