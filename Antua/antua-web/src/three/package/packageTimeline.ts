@@ -136,9 +136,27 @@ export function packageFrame(progress: number, cookieCount: number, slots = fanS
   }
 }
 
-/** Posición de una galleta: sube desde adentro del paquete hasta su lugar, con un arco. */
-export function cookiePosition(slot: CookieSlot, t: number): [number, number, number] {
-  const start: [number, number, number] = [slot.target[0] * 0.15, 0.25, 0]
+/**
+ * Lugar de cada galleta ADENTRO de la bolsa (coordenadas del paquete, antes de flotar o inclinarse):
+ * una pila escalonada que se ve a través del plástico. La que sale primero (índice 0) va arriba,
+ * cerca de la abertura; se alternan apenas a izquierda y derecha, y las de abajo quedan más atrás.
+ */
+export function insidePosition(index: number, count: number): [number, number, number] {
+  const top = 0.5
+  const bottom = -0.95
+  const step = count > 1 ? (top - bottom) / (count - 1) : 0
+  return [(index % 2 ? 1 : -1) * 0.12, top - index * step, 0.08 - index * 0.04]
+}
+
+/**
+ * Posición de una galleta: sale de su lugar adentro de la bolsa (`start`, ya en coordenadas de la
+ * escena) hasta su lugar en el abanico, con un arco.
+ */
+export function cookiePosition(
+  slot: CookieSlot,
+  t: number,
+  start: readonly [number, number, number] = [slot.target[0] * 0.15, 0.25, 0],
+): [number, number, number] {
   const [x, y, z] = lerp3(start, slot.target, t)
   // Arco: sube un poco más en la mitad del recorrido.
   return [x, y + Math.sin(Math.PI * t) * 0.35, z]

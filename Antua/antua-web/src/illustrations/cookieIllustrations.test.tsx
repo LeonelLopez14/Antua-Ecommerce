@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CookieIllustration } from '../components/illustrations/CookieIllustration'
-import { CATALOG_TAGS, COOKIE_LOOKS, presentationFor, resolveIllustration } from './cookieIllustrations'
+import { CATALOG_TAGS, COOKIE_LOOKS, GENERIC_LOOK, presentationFor, resolveIllustration } from './cookieIllustrations'
 import { buildIllustration, svgToString } from './cookieShapes'
 // Los seeds de la API, como texto (Vite ?raw): el test se entera si cambia el catálogo.
 import seedRaw from '../../../antua-api/scripts/seed-data.json?raw'
@@ -12,6 +12,7 @@ interface SeedProduct {
   is_active?: boolean
   tags: string[]
   variants?: { name: string }[]
+  images?: { url: string }[]
 }
 const seedFile = (raw: string) => (JSON.parse(raw) as { products: SeedProduct[] }).products
 /** El catálogo: seed de desarrollo y datos de demostración (activos). */
@@ -26,6 +27,29 @@ describe('ilustraciones del catálogo', () => {
     }
     // Y nada sobra: el mapeo no nombra productos que ya no existen.
     expect(Object.keys(CATALOG_TAGS).sort()).toEqual(CATALOG.map((p) => p.slug).sort())
+  })
+
+  it('ningún producto del catálogo resuelve a la ilustración genérica', () => {
+    for (const product of CATALOG) {
+      const { look } = resolveIllustration({ slug: product.slug, tags: product.tags })
+      expect({ slug: product.slug, generic: look === GENERIC_LOOK }).toEqual({ slug: product.slug, generic: false })
+    }
+  })
+
+  it('los seeds no traen imágenes de relleno que tapen la ilustración (la causa de la Fase 19)', () => {
+    // "Clásica con chips" tenía 3 data:image/svg con un círculo liso: la tarjeta mostraba eso.
+    for (const product of [...seedFile(seedRaw), ...seedFile(demoRaw)]) {
+      const placeholders = (product.images ?? []).filter((image) => image.url.startsWith('data:'))
+      expect({ slug: product.slug, placeholders }).toEqual({ slug: product.slug, placeholders: [] })
+    }
+  })
+
+  it('la genérica es una galleta con chips, borde y textura: nunca un círculo liso', () => {
+    const svg = svgToString(buildIllustration(GENERIC_LOOK, { presentation: 'x1' }))
+    // Borde con trazo tostado, banda dorada, cara, brillo, migas, granulado y 12 chips.
+    expect(svg.match(/<path /g)?.length ?? 0).toBeGreaterThan(14)
+    expect(svg.match(/<circle /g)?.length ?? 0).toBeGreaterThan(20)
+    expect(svg).toContain('stroke=')
   })
 
   it('las variaciones se distinguen por forma, no solo por color', () => {

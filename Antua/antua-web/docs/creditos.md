@@ -12,7 +12,7 @@ Lo que usa Antua y de quién es. Las licencias de dependencias se sacaron con `p
 | ISC | 18 | Permisiva | lucide-react, graceful-fs |
 | Apache-2.0 | 13 | Permisiva (con aviso de patentes) | draco3d, @dimforge/rapier3d-compat, @mediapipe/tasks-vision |
 | BSD-3-Clause / BSD-2-Clause | 9 | Permisiva | qs, source-map, dotenv, terser |
-| OFL-1.1 | 2 | Fuentes | @fontsource/lato, @fontsource/playfair-display |
+| OFL-1.1 | 3 | Fuentes | @fontsource/lato, @fontsource/playfair-display, @fontsource/caveat |
 | MPL-2.0 | 2 | Copyleft débil, por archivo | lightningcss (solo al compilar el CSS) |
 | GSAP Standard "no charge" | 2 | Propietaria gratuita | gsap, @gsap/react |
 | MIT-0, 0BSD, PSF-2.0 | 3 | Permisivas | nodemailer, tslib, argparse |
@@ -27,6 +27,12 @@ Qué obligan las permisivas: conservar el aviso de copyright y la licencia **en 
 - Origen: [Google Fonts](https://fonts.google.com), empaquetadas por [Fontsource](https://fontsource.org) (`@fontsource/lato`, `@fontsource/playfair-display` 5.3.0).
 - Licencia: **SIL Open Font License 1.1**. Se pueden usar, incluso comercialmente, y servir desde el propio sitio. No se pueden vender las fuentes solas.
 - Se sirven desde el mismo dominio: el sitio **no** hace pedidos a Google (bueno para privacidad y para la CSP).
+
+## Fuente de acento: Caveat (Fase 19)
+
+- Origen: [Google Fonts](https://fonts.google.com/specimen/Caveat), empaquetada por [Fontsource](https://fontsource.org) (`@fontsource/caveat` 5.3.0).
+- Licencia: SIL Open Font License 1.1 (OFL-1.1). Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat).
+- Uso: solo el eslogan "Galletas caseras" y acentos de marca (`--font-accent`). Un peso, 700, del subconjunto latino, servido desde el sitio y cargado después de la página (`src/lib/accentFont.ts`).
 
 ## Íconos: Lucide
 

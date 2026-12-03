@@ -88,7 +88,7 @@ export function PriceRangeFilter({ min, max, bounds, onChange }: PriceRangeFilte
             min={0}
             step={100}
             autoComplete="off"
-            placeholder={bounds ? `${bounds.max}…` : 'Ej.: 5000…'}
+            placeholder={bounds ? `${bounds.max}…` : 'Ej.: 500…'}
             value={maxInput}
             aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
             aria-invalid={invalid || undefined}

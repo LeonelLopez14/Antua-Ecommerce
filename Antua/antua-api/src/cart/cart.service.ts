@@ -14,6 +14,7 @@ import { CreateCartItemDto } from './dto/cart-item.dto';
 import { UpdateCartItemDto } from './dto/update-cart-item.dto';
 import { Coupon } from 'src/coupons/entities/coupon.entity';
 import { ConfigService } from '@nestjs/config';
+import { shippingCost, shippingRulesFrom } from 'src/orders/shipping';
 
 /** Aviso sobre algo que el backend cambió en el carrito sin que el cliente lo pidiera. */
 export interface CartWarning {
@@ -413,11 +414,13 @@ export class CartService {
     // Mismo criterio que orders.service.ts: el descuento nunca supera al subtotal.
     discount = Math.min(discount, subtotal);
 
-    // Envío fijo (SHIPPING_FLAT_RATE, validada al arrancar). Carrito vacío: 0.
-    const shipping =
-      cart.items.length === 0
-        ? 0
-        : this.configService.getOrThrow<number>('SHIPPING_FLAT_RATE');
+    // Envío: tarifa fija, gratis desde SHIPPING_FREE_FROM (src/orders/shipping.ts). Carrito vacío: 0.
+    const rules = shippingRulesFrom(this.configService);
+    const shipping = shippingCost(
+      cart.items.length,
+      subtotal - discount,
+      rules,
+    );
 
     const total = Math.max(subtotal - discount + shipping, 0);
 
@@ -432,6 +435,7 @@ export class CartService {
       discount,
       shipping,
       total,
+      freeShippingFrom: rules.freeFrom,
       shippingEtaDays:
         this.configService.get<number | null>('SHIPPING_ETA_DAYS') ?? null,
     };

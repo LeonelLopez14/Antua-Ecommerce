@@ -431,6 +431,7 @@ const ALLOWED_FIELDS = new Set<string>([
   'discount_amount',
   'email',
   'enabled',
+  'freeShippingFrom',
   'full_name',
   'guest_email',
   'id',

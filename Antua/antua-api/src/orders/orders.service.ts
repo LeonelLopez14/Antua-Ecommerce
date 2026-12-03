@@ -10,6 +10,7 @@ import { Order, OrderStatus } from './entities/order.entity';
 import { DataSource, Repository } from 'typeorm';
 import { CartService } from 'src/cart/cart.service';
 import { ConfigService } from '@nestjs/config';
+import { shippingCost, shippingRulesFrom } from './shipping';
 import { OrderNotificationsService } from 'src/notifications/order-notifications.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { ProductVariant } from 'src/products/entities/product-variant.entity';
@@ -239,9 +240,12 @@ export class OrdersService {
         await couponRepo.save(coupon);
       }
 
-      // Validada al arrancar (src/config/env.validation.ts): siempre es un número.
-      const shippingAmount =
-        this.configService.getOrThrow<number>('SHIPPING_FLAT_RATE');
+      // La misma regla que el resumen del carrito (src/orders/shipping.ts).
+      const shippingAmount = shippingCost(
+        orderItemsData.length,
+        subtotal - discount,
+        shippingRulesFrom(this.configService),
+      );
 
       const total = Math.max(subtotal - discount + shippingAmount, 0);
 

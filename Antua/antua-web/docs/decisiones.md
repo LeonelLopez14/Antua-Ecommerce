@@ -167,6 +167,44 @@ El detalle de cómo se implementó está en [progreso.md](progreso.md), por fase
   - La animación se prueba como datos (tests de la línea de tiempo) y en el navegador con el 3D forzado (`antua.force3d`, solo para tests).
   - Ajustarla es cambiar números en `packageConfig.ts` y `packageTimeline.ts` (ver [guia-paquete-3d.md](guia-paquete-3d.md)).
 
+## 12. Precios con una regla escrita, no tabla a mano
+
+- **Contexto:** los precios de prueba estaban en otra escala (una galleta suelta costaba $2.400) y cada seed los calculaba distinto.
+- **Decisión:**
+  - **Una regla en un solo módulo** (`antua-api/src/products/pricing.ts`):
+    - clásica suelta $150;
+    - cajas con descuento por cantidad;
+    - recargos por categoría, multiplicados y con tope ×1,60;
+    - packs con el promedio de lo que incluyen;
+    - redondeo a $10.
+  - **Seeds:** los dos la usan, y un test exige que coincidan con ella.
+  - **Envío:** tarifa fija y envío gratis desde un umbral, ambos en el entorno, con un único cálculo para el carrito y el pedido.
+  - **Base de desarrollo:** se actualiza con una migración de datos **propuesta**, con los valores escritos, que no pisa precios editados desde el panel. Fuentes y tabla: [precios-uruguay.md](precios-uruguay.md).
+- **Descartado:**
+  - **Calcular el precio en la API al vender:** el precio lo define el panel. La regla es para los datos de prueba y para decidir, no una restricción.
+  - **Copiar la tabla de referencia del pedido:** sus cajas no salían de la regla escrita (por ejemplo, $1.600 contra $1.584 → $1.580). Se aplicó la regla y se dejó la diferencia anotada.
+  - **Zonas de envío y retiro en local:** hoy no existen, y DESIGN.md pide un solo método de envío. Agregarlos es otra decisión.
+- **Consecuencias:**
+  - Cambiar un coeficiente es cambiar un número y regenerar los seeds; los tests avisan si quedan desalineados.
+  - Los pedidos viejos no cambian, porque guardan su precio.
+
+## 13. Plástico con transmisión, y que baje solo si no alcanza
+
+- **Contexto:** el paquete pasa a ser una bolsa transparente. La transmisión real (refractar lo que hay detrás) se ve mucho mejor, pero dibuja la escena una vez más.
+- **Decisión:**
+  - **Transmisión solo en escritorio,** a media resolución. En teléfonos y equipos modestos, transparencia por opacidad con el mismo reflejo.
+  - **Medición en vivo:** `PerformanceMonitor` mide los primeros cuadros y, si no alcanzan unos 30 por segundo, pasa sola a la versión liviana.
+  - **Reflejo:** sale de un entorno procedural, sin descargas, y solo se aplica al plástico.
+  - **Sticker:** una textura con alfa, en una segunda pasada encima del plástico.
+- **Descartado:**
+  - **Transmisión en todos lados:** en una GPU débil, o en WebGL por software, la escena se arrastraba (0,5 cuadros por segundo en las pruebas).
+  - **Un HDR de entorno:** pesa, viene de otro dominio (CSP) y cambiaba la iluminación de las galletas.
+  - **Imprimir el logo en la misma textura del plástico:** con transmisión, el mapa de color tiñe lo que se ve a través.
+- **Consecuencias:**
+  - Dos aspectos posibles del plástico, parecidos.
+  - Las capturas y los tests, que corren sin GPU, ven la versión liviana después de los primeros segundos.
+  - El criterio está en [guia-paquete-3d.md](guia-paquete-3d.md).
+
 ---
 
 Decisiones más chicas, con su porqué en el código o en progreso.md:

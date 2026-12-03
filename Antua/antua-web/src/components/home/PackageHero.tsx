@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { ScrollTrigger } from '../../lib/scrollTrigger'
@@ -16,6 +16,9 @@ import { WebGLErrorBoundary } from '../../three/cookie/WebGLErrorBoundary'
 import { ButtonLink } from '../ui/ButtonLink'
 import { iconButtonClasses } from '../ui/buttonStyles'
 import { PackageArt } from './PackageArt'
+import { CookieSelector } from './CookieSelector'
+import { CookieIllustration } from '../illustrations/CookieIllustration'
+import { useCookieCatalog, type CookieChoice } from '../../hooks/useCookieCatalog'
 
 // Three.js, R3F y la escena viajan en un chunk aparte: el texto de la Home no espera al 3D.
 const PackageScene = lazy(() => import('../../three/package/PackageScene'))
@@ -43,7 +46,7 @@ function Intro({ headingId }: { headingId: string }) {
   return (
     <>
       <p className="text-sm font-bold text-accent-main dark:text-dark-accent-main">
-        <span translate="no">Antua</span> · Galletas caseras
+        <span translate="no">Antua</span> · <span className="font-accent text-xl leading-none">Galletas caseras</span>
       </p>
       <h1 id={headingId} className="mt-3 font-display text-[clamp(2.4rem,5vw,4rem)] leading-[1.08] font-bold text-balance">
         Hechas para darte un gustito.
@@ -82,18 +85,66 @@ function fade(el: HTMLElement | null, opacity: number, offset: number, hide = fa
   if (hide) el.style.visibility = opacity < 0.01 ? 'hidden' : 'visible'
 }
 
+/** Galleta elegida en el selector del final: índice, sentido del último cambio y si el usuario ya eligió. */
+interface Selection {
+  index: number
+  direction: 1 | -1
+  touched: boolean
+}
+
+function useSelection(items: CookieChoice[], initialIndex: number) {
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const current: Selection = selection ?? { index: initialIndex, direction: 1, touched: false }
+  const select = useCallback((index: number, direction: 1 | -1) => setSelection({ index, direction, touched: true }), [])
+  const count = items.length
+  const neighbors =
+    count > 1 ? [items[(current.index + 1) % count]?.slug, items[(current.index - 1 + count) % count]?.slug] : []
+  return { ...current, select, neighbors: neighbors.filter((slug): slug is string => !!slug) }
+}
+
 /**
  * Composición estática: el paquete abierto con galletas (SVG, ilustraciones propias) y el contenido de
  * siempre. Para prefers-reduced-motion, sin WebGL acelerado o si falla el 3D. Sin pin ni animación.
  */
 function StaticHero() {
+  // Las 25 miniaturas y la ilustración grande se dibujan (y el catálogo se pide) recién cuando el
+  // bloque se acerca a la pantalla y la página ya cargó: no compiten con el primer pintado (LCP) ni
+  // bloquean el hilo principal. El lugar ya está reservado, así que aparecer no mueve nada.
+  const idle = useAfterLoadIdle()
+  const blockRef = useRef<HTMLDivElement>(null)
+  const near = useInView(blockRef, '300px', false)
+  const [seen, setSeen] = useState(false)
+  if (near && idle && !seen) setSeen(true)
+  const catalog = useCookieCatalog(seen)
+  const selection = useSelection(catalog.items, catalog.initialIndex)
+  const current = seen ? catalog.items[selection.index] : undefined
   return (
-    <section aria-labelledby="hero-title" className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
-      <div>
-        <Intro headingId="hero-title" />
-        <Calls />
+    <section aria-labelledby="hero-title" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 md:grid-cols-2 md:gap-12">
+        <div>
+          <Intro headingId="hero-title" />
+          <Calls />
+        </div>
+        <PackageArt variant="open" className="mx-auto h-auto w-full max-w-md" />
       </div>
-      <PackageArt variant="open" className="mx-auto h-auto w-full max-w-md" />
+      {/*
+        El mismo selector del final animado, con la ilustración como imagen principal. El lugar está
+        reservado desde el principio (alto mínimo) para que, al aparecer, no empuje lo que sigue (CLS).
+        Si la API falla, el espacio se libera.
+      */}
+      {catalog.status !== 'error' && (
+        <div ref={blockRef} className="mt-12 grid min-h-[40rem] grid-cols-[minmax(0,1fr)] items-center gap-6 md:min-h-[21rem] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
+          {current && (
+            <>
+          <CookieIllustration slug={current.slug} tags={current.tags} className="mx-auto block w-full max-w-xs rounded-card" />
+          <div>
+            <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.1] font-bold text-balance">Una para cada antojo.</h2>
+            <CookieSelector className="mt-4 max-w-md" items={catalog.items} index={selection.index} onSelect={selection.select} />
+          </div>
+            </>
+          )}
+        </div>
+      )}
     </section>
   )
 }
@@ -136,6 +187,19 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
   // La flotación en reposo no para sola: WCAG 2.2.2 pide poder pausarla.
   const [paused, setPaused] = useState(false)
   const mount3D = idle && (inView || ready)
+  // El selector solo aparece al final del recorrido: el catálogo se pide cuando la escena ya está lista.
+  const catalog = useCookieCatalog(ready)
+  const selection = useSelection(catalog.items, catalog.initialIndex)
+  const selected = catalog.items[selection.index]
+  // La escena cambia la galleta del centro recién cuando el usuario elige otra: hasta ahí, la protagonista.
+  const featuredSlug = selection.touched && selected ? selected.slug : null
+  const neighborKey = selection.neighbors.join(',')
+  const featured = useMemo(
+    () => ({ slug: featuredSlug, direction: selection.direction, neighbors: neighborKey ? neighborKey.split(',') : [] }),
+    [featuredSlug, selection.direction, neighborKey],
+  )
+  const dragRef = useRef<HTMLDivElement>(null)
+  const dragStart = useRef<number | null>(null)
 
   useGSAP(
     () => {
@@ -164,6 +228,8 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
           if (introCallsRef.current) introCallsRef.current.style.visibility = layers.intro < 0.01 ? 'hidden' : 'visible'
           fade(middleRef.current, layers.middle, 24, true)
           fade(finaleRef.current, layers.finale, 24)
+          // El arrastre sobre la galleta solo existe con el final a la vista.
+          if (dragRef.current) dragRef.current.style.pointerEvents = layers.finale > 0.5 ? 'auto' : 'none'
           if (cueRef.current) cueRef.current.style.opacity = String(layers.intro)
         },
       })
@@ -187,7 +253,7 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
   const handleReady = useCallback(() => setReady(true), [])
 
   const layer = (children: ReactNode, ref: React.Ref<HTMLDivElement>, extra: string) => (
-    <div ref={ref} className={`absolute z-10 px-4 sm:px-6 ${extra}`}>
+    <div ref={ref} className={`absolute inset-x-0 z-10 px-4 sm:px-6 md:right-auto md:w-[min(30rem,40%)] ${extra}`}>
       {children}
     </div>
   )
@@ -219,10 +285,38 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
                   dark={dark}
                   floating={!paused}
                   lowEnd={lowEnd}
+                  featured={featured}
                   onReady={handleReady}
                 />
               </Suspense>
             </WebGLErrorBoundary>
+          )}
+          {/*
+            Arrastre horizontal sobre la galleta (teléfonos y mouse): cambia de galleta. touch-action:
+            pan-y deja el scroll vertical para la página. Los botones del selector hacen lo mismo.
+          */}
+          {catalog.items.length > 1 && (
+            <div
+              ref={dragRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[15%] top-[10%] bottom-[15%] z-10 touch-pan-y select-none"
+              onPointerDown={(event) => {
+                dragStart.current = event.clientX
+              }}
+              onPointerUp={(event) => {
+                const start = dragStart.current
+                dragStart.current = null
+                if (start === null) return
+                const dx = event.clientX - start
+                if (Math.abs(dx) < 40) return
+                const count = catalog.items.length
+                const direction = dx < 0 ? 1 : -1
+                selection.select((selection.index + direction + count) % count, direction)
+              }}
+              onPointerCancel={() => {
+                dragStart.current = null
+              }}
+            />
           )}
           {!ready && (
             <p role="status" className="absolute bottom-6 left-1/2 -translate-x-1/2 text-sm text-text-main/70 dark:text-dark-text-secondary">
@@ -265,15 +359,20 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
             'invisible top-[6%] opacity-0 md:top-1/2 md:-translate-y-1/2',
           )}
           {layer(
-            <div className="max-w-md">
-              <p className="text-sm font-bold text-accent-main dark:text-dark-accent-main">Recién salidas del horno</p>
-              <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.25rem)] leading-[1.1] font-bold text-balance">
+            // Cualquier foco adentro (selector o enlaces) lleva el scroll al final: nada enfocado sin verse.
+            <div className="max-w-md" onFocus={revealFinale}>
+              <p className="hidden text-sm font-bold text-accent-main md:block dark:text-dark-accent-main">Recién salidas del horno</p>
+              <h2 className="font-display text-[clamp(1.75rem,4vw,3.25rem)] leading-[1.1] font-bold text-balance md:mt-3">
                 Una para cada antojo.
               </h2>
-              <p className="mt-4 text-lg leading-relaxed text-text-main/85 dark:text-dark-text-secondary">
-                Clásicas, sin gluten, veganas y sin azúcar. Sueltas, en caja de 6 o de 12.
-              </p>
-              <Calls onFocus={revealFinale} />
+              {idle && catalog.items.length > 0 ? (
+                <CookieSelector className="mt-3 md:mt-5" items={catalog.items} index={selection.index} onSelect={selection.select} />
+              ) : (
+                <p className="mt-4 text-lg leading-relaxed text-text-main/85 dark:text-dark-text-secondary">
+                  Clásicas, sin gluten, veganas y sin azúcar. Sueltas, en caja de 6 o de 12.
+                </p>
+              )}
+              <Calls />
             </div>,
             finaleRef,
             'top-[6%] opacity-0 md:top-1/2 md:-translate-y-1/2',

@@ -1,57 +1,148 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { CircleGeometry, DoubleSide, MeshStandardMaterial, type BufferAttribute, type Group, type Mesh } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import {
+  CircleGeometry,
+  DoubleSide,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  PMREMGenerator,
+  type BufferAttribute,
+  type Group,
+  type Mesh,
+} from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { createPackageGeometry } from './createPackageGeometry'
-import { createFrontTexture } from './frontTexture'
+import { createContactShadowTexture, createPlasticMap, createStickerTexture } from './frontTexture'
 import type { PackageConfig, PackageTheme } from './packageConfig'
 import { clamp01, type PackageFrame } from './packageTimeline'
+
+/**
+ * Calidad del plástico:
+ * - `transmission`: MeshPhysicalMaterial con transmisión (refracta lo que hay detrás). Solo en
+ *   escritorio sin señales de equipo modesto: dibuja la escena una vez más, a media resolución.
+ * - `basic`: el mismo material sin transmisión, transparente por opacidad, con el mismo reflejo del
+ *   entorno (el "reflejo falso"). Teléfonos y equipos modestos.
+ */
+export type PlasticQuality = 'transmission' | 'basic'
 
 interface PackageModelProps {
   config: PackageConfig
   theme: PackageTheme
+  quality: PlasticQuality
   /** Estado del cuadro actual (lo calcula PackageScene a partir del scroll). */
   frame: RefObject<PackageFrame>
   /** Flotación en reposo (false con la animación pausada por el usuario). */
   floating: boolean
+  /** El grupo del paquete: la escena lo usa para mover las galletas de adentro con la bolsa. */
+  rootRef: RefObject<Group | null>
 }
 
 /**
- * El paquete: cuerpo y franja superior (ver createPackageGeometry), con el frente impreso y una tapa
- * oscura adentro que aparece al abrirlo.
+ * El paquete: una bolsa de plástico transparente (cuerpo y franja superior, ver createPackageGeometry)
+ * con el logo impreso como sticker. Las galletas que se ven adentro son las mismas que después salen
+ * (PackageScene).
  *
  * El rasgado se hace sobre la franja, en la CPU (unos mil vértices): la parte que ya se rasgó (de
  * izquierda a derecha, según `tear`) se separa y se curva hacia afuera; después la franja entera gira
- * sobre su extremo derecho y se va (`peel`). Es más simple y robusto que descartar fragmentos en un
- * shader, y se ve igual (docs/guia-paquete-3d.md).
+ * sobre su extremo derecho y se va (`peel`). No descarta fragmentos en un shader, así que funciona
+ * igual con el material transparente (docs/guia-paquete-3d.md).
  */
-export function PackageModel({ config, theme, frame, floating }: PackageModelProps) {
-  const rootRef = useRef<Group>(null)
+export function PackageModel({ config, theme, quality, frame, floating, rootRef }: PackageModelProps) {
+  const gl = useThree((state) => state.gl)
+  const get = useThree((state) => state.get)
   const stripRef = useRef<Mesh>(null)
   const insideRef = useRef<Mesh>(null)
+  const shadowRef = useRef<Mesh>(null)
   const last = useRef({ tear: -1, peel: -1 })
 
   const { body, strip, tearLine } = useMemo(() => createPackageGeometry(config), [config])
   // Posiciones originales de la franja: la deformación siempre parte de acá (reversible).
   const stripBase = useMemo(() => Float32Array.from(strip.getAttribute('position').array), [strip])
-  const front = useMemo(() => createFrontTexture(config, theme), [config, theme])
+  const sticker = useMemo(() => createStickerTexture(config, theme), [config, theme])
+  const plasticMap = useMemo(() => createPlasticMap(config), [config])
+  const shadowTexture = useMemo(() => createContactShadowTexture(), [])
+  // Reflejo del entorno: una habitación procedural de three (sin descargar ningún HDR), generada una
+  // sola vez y aplicada SOLO al plástico (las galletas mantienen su iluminación de siempre).
+  const envMap = useMemo(() => {
+    const pmrem = new PMREMGenerator(gl)
+    const room = new RoomEnvironment()
+    const texture = pmrem.fromScene(room, 0.04).texture
+    room.dispose()
+    pmrem.dispose()
+    return texture
+  }, [gl])
+
   const materials = useMemo(() => {
-    const paper = { roughness: 0.78, metalness: 0, transparent: true }
+    const plastic = new MeshPhysicalMaterial({
+      color: theme.plastic,
+      roughness: 0.14,
+      roughnessMap: plasticMap,
+      metalness: 0,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      ior: 1.45,
+      envMap,
+      envMapIntensity: theme.envIntensity,
+      emissive: theme.background,
+      emissiveIntensity: theme.glow,
+      side: DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      // Sin tone mapping: con transmisión, el fondo que se ve a través ya viene con su tono; aplicarlo
+      // otra vez lo agrisaba (un velo gris sobre el crema).
+      toneMapped: quality !== 'transmission',
+      ...(quality === 'transmission'
+        ? { transmission: 1, transmissionMap: plasticMap, thickness: 0.2, attenuationColor: theme.seal, attenuationDistance: 4 }
+        : { opacity: 1, alphaMap: plasticMap }),
+    })
     return {
-      front: new MeshStandardMaterial({ ...paper, map: front }),
-      back: new MeshStandardMaterial({ ...paper, color: theme.paper }),
-      inside: new MeshStandardMaterial({ color: theme.inside, roughness: 1, side: DoubleSide, transparent: true }),
+      plastic,
+      // Sticker: solo en el frente (grupo 0); el dorso no lleva nada.
+      sticker: new MeshStandardMaterial({
+        map: sticker,
+        transparent: true,
+        premultipliedAlpha: true,
+        roughness: 0.55,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+      hidden: new MeshBasicMaterial({ visible: false }),
+      // Borde de la abertura: el mismo plástico, más lechoso, visto de canto.
+      mouth: new MeshStandardMaterial({ color: theme.mouth, roughness: 0.4, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }),
+      shadow: new MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: theme.contactShadow }),
     }
-  }, [front, theme])
+  }, [quality, theme, plasticMap, envMap, sticker, shadowTexture])
   const insideGeometry = useMemo(() => new CircleGeometry(1, 40), [])
+  const shadowGeometry = useMemo(() => new PlaneGeometry(1, 1), [])
+
+  // Transmisión a media resolución: la pasada extra cuesta la mitad y no se nota en el plástico.
+  useEffect(() => {
+    if (quality !== 'transmission') return
+    const renderer = get().gl
+    const previous = renderer.transmissionResolutionScale
+    renderer.transmissionResolutionScale = 0.5
+    return () => {
+      renderer.transmissionResolutionScale = previous
+    }
+  }, [get, quality])
 
   // Todo lo creado a mano se libera al desmontar o al cambiar de tema (sin fugas de memoria).
   useEffect(() => () => {
     body.dispose()
     strip.dispose()
   }, [body, strip])
-  useEffect(() => () => front.dispose(), [front])
+  useEffect(() => () => sticker.dispose(), [sticker])
+  useEffect(() => () => plasticMap.dispose(), [plasticMap])
+  useEffect(() => () => shadowTexture.dispose(), [shadowTexture])
+  useEffect(() => () => envMap.dispose(), [envMap])
   useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials])
-  useEffect(() => () => insideGeometry.dispose(), [insideGeometry])
+  useEffect(() => () => {
+    insideGeometry.dispose()
+    shadowGeometry.dispose()
+  }, [insideGeometry, shadowGeometry])
 
   const halfW = config.width / 2
   const hingeY = config.height / 2 - config.sealHeight
@@ -70,10 +161,21 @@ export function PackageModel({ config, theme, frame, floating }: PackageModelPro
     root.rotation.z = Math.sin(t * w * 0.5) * config.idle.sway * 0.25 * calm
     root.rotation.x = f.tilt
     root.visible = f.packageOpacity > 0.01
-    for (const m of [materials.front, materials.back, materials.inside]) m.opacity = f.packageOpacity
+    // Al bajar, todo se desvanece junto (cada material con su opacidad máxima).
+    for (const [material, max] of [
+      [materials.plastic, quality === 'basic' ? theme.basicOpacity : 1],
+      [materials.sticker, 1],
+      [materials.mouth, 0.35],
+      [materials.shadow, theme.contactShadow],
+    ] as const) {
+      material.opacity = max * f.packageOpacity
+    }
 
     const inside = insideRef.current
     if (inside) inside.visible = f.tear > 0.02
+    // La sombra se queda en el piso aunque el paquete flote o se incline.
+    const shadow = shadowRef.current
+    if (shadow) shadow.position.y = -root.position.y - config.height / 2 - 0.12
 
     // Franja: solo se recalcula si cambió el rasgado o el despegue.
     const mesh = stripRef.current
@@ -117,17 +219,25 @@ export function PackageModel({ config, theme, frame, floating }: PackageModelPro
 
   return (
     <group ref={rootRef}>
-      <mesh geometry={body} material={[materials.front, materials.back]} />
-      <mesh ref={stripRef} geometry={strip} material={[materials.front, materials.back]} />
-      {/* Interior: una tapa oscura justo debajo de la línea de rasgado, que se ve al abrir. */}
+      {/* Plástico: después de las galletas (que son opacas), así se ven a través. */}
+      <mesh geometry={body} material={materials.plastic} renderOrder={1} />
+      {/* El sticker, impreso sobre el frente del cuerpo. */}
+      <mesh geometry={body} material={[materials.sticker, materials.hidden]} renderOrder={2} />
+      <mesh ref={stripRef} geometry={strip} material={materials.plastic} renderOrder={1} />
+      {/* Boca: el plástico de canto, apenas visible, justo debajo de la línea de rasgado. */}
       <mesh
         ref={insideRef}
         geometry={insideGeometry}
-        material={materials.inside}
+        material={materials.mouth}
         position={[0, config.tearY - 0.06, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         scale={[halfW * 0.94, config.depth * 0.9, 1]}
+        renderOrder={1}
       />
+      {/* Sombra de apoyo (sobre todo en claro): un óvalo difuso en el piso. */}
+      {theme.contactShadow > 0 && (
+        <mesh ref={shadowRef} geometry={shadowGeometry} material={materials.shadow} rotation={[-Math.PI / 2, 0, 0]} scale={[config.width * 1.25, config.depth * 3.2, 1]} />
+      )}
     </group>
   )
 }

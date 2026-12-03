@@ -1,5 +1,5 @@
 import { Truck } from 'lucide-react'
-import { formatPrice, shippingEtaLabel } from '../../lib/format'
+import { formatShipping, shippingEtaLabel } from '../../lib/format'
 import { ButtonLink } from '../ui/ButtonLink'
 
 interface ShippingStepProps {
@@ -23,7 +23,7 @@ export function ShippingStep({ shipping, etaDays }: ShippingStepProps) {
           {etaDays !== null && <p className="mt-1 text-sm font-bold">{shippingEtaLabel(etaDays)}.</p>}
         </div>
         <p className="shrink-0 font-bold text-accent-main tabular-nums dark:text-dark-accent-main">
-          {shipping === null ? 'A confirmar' : formatPrice(shipping)}
+          {formatShipping(shipping)}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

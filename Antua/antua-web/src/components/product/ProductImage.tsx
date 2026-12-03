@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { CookieFallback } from '../../three/cookie/CookieFallback'
 import { CookieIllustration } from '../illustrations/CookieIllustration'
 import type { IllustrationInput } from '../../illustrations/cookieIllustrations'
 
@@ -53,10 +52,9 @@ export function ProductImage({
           onError={() => setFailedUrl(url)}
           className="size-full object-cover"
         />
-      ) : illustration ? (
-        <CookieIllustration {...illustration} square className="block size-full" />
       ) : (
-        <CookieFallback className="flex size-full items-center justify-center p-[12%]" />
+        // Sin producto, la galleta genérica (con chips y textura): nunca un círculo liso.
+        <CookieIllustration {...(illustration ?? { slug: '' })} square className="block size-full" />
       )}
     </div>
   )

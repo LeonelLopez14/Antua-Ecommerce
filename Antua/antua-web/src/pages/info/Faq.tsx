@@ -27,7 +27,7 @@ const GROUPS: Group[] = [
       },
       {
         q: '¿Cuánto cuesta el envío?',
-        a: 'El envío tiene un costo fijo que ves en el carrito antes de confirmar el pedido. Siempre lo vas a ver junto al total.',
+        a: 'El envío tiene un costo fijo que ves en el carrito antes de confirmar el pedido, siempre junto al total. A partir de cierto monto es gratis: el carrito te avisa cuánto te falta.',
       },
       {
         q: '¿Cuánto tarda en llegar mi pedido?',
