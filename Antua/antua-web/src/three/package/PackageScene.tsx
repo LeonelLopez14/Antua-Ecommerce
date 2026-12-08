@@ -1,29 +1,30 @@
-import { Suspense, useCallback, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
-import { Vector3, type Group, type PerspectiveCamera } from 'three'
-import { cookieConfig, type CookieConfig } from '../cookie/cookieConfig'
+import type { Group, PerspectiveCamera } from 'three'
+import { gsap } from '../../lib/gsap'
+import { cookieConfig } from '../cookie/cookieConfig'
+import { cookie3DFor } from '../cookie/cookieTypes'
 import { ProceduralCookie } from '../cookie/ProceduralCookie'
-import { COOKIE_LOOKS } from '../../illustrations/cookieIllustrations'
-import { FeaturedCookie, type FeaturedChoice } from './FeaturedCookie'
 import { PackageModel, type PlasticQuality } from './PackageModel'
-import { EMERGING_TYPES_DESKTOP, EMERGING_TYPES_MOBILE, packageConfig, packageConfigMobile } from './packageConfig'
-import { cookiePosition, fanSlots, insidePosition, packageFrame, type PackageFrame } from './packageTimeline'
+import { getCookiePose, relativeIndex } from './cookieChoreography'
+import { packageShape } from './createPackageGeometry'
+import { packageConfig, packageConfigMobile } from './packageConfig'
+import { idleOffsets, isSealed } from './packageTear'
+import { packageFrame, type PackageFrame } from './packageTimeline'
 
-/** Galleta 3D de un tipo del catálogo: misma forma que la protagonista, con su masa y sus chips. */
-function cookieForType(slug: string, index: number, light: boolean): CookieConfig {
-  const look = COOKIE_LOOKS[slug]
-  return {
-    ...cookieConfig,
-    // Menos triángulos que la protagonista: se ven más chicas y más lejos.
-    radialSegments: light ? 48 : 72,
-    capSegments: light ? 8 : 12,
-    chipCount: light ? 10 : 16,
-    doughColor: look?.dough ?? cookieConfig.doughColor,
-    doughEdgeColor: look?.edge ?? cookieConfig.doughEdgeColor,
-    chipColor: look?.toppingColor ?? cookieConfig.chipColor,
-    seed: 20 + index,
-  }
+/** Duración del cambio de galleta en el selector, en segundos (menos de 0,7 s). */
+const SWAP = 0.55
+/** Cuántas galletas se montan a cada lado de la elegida: las 2 visibles y 1 más (la que entra o sale). */
+const MOUNTED_SIDE = 3
+
+/**
+ * Galletas de la escena: el catálogo (o una lista de respaldo) y cuál está elegida en el selector.
+ * Las mismas galletas salen del paquete y forman el carrusel del final.
+ */
+export interface CookieCarousel {
+  slugs: readonly string[]
+  index: number
 }
 
 interface SceneContentProps {
@@ -32,7 +33,11 @@ interface SceneContentProps {
   dark: boolean
   floating: boolean
   quality: PlasticQuality
-  featured: FeaturedChoice
+  carousel: CookieCarousel
+  /** Para los tests: los índices del catálogo visibles, de izquierda a derecha ("3,4,5,6,7"). */
+  onVisible?: (indices: string) => void
+  /** Para los tests: si el paquete está sellado (sin rasgado: la malla entera). */
+  onSealed?: (sealed: boolean) => void
 }
 
 /** Solo en tests (antua.force3d): la cantidad de geometrías vivas, para detectar fugas al cambiar de galleta. */
@@ -44,28 +49,85 @@ const exposeStats = (() => {
   }
 })()
 
-function SceneContent({ progress, mobile, dark, floating, quality, featured }: SceneContentProps) {
-  const types = mobile ? EMERGING_TYPES_MOBILE : EMERGING_TYPES_DESKTOP
-  // En vertical el abanico se cierra: con la apertura de escritorio, las de los costados quedan afuera.
-  const slots = useMemo(() => fanSlots(types.length, mobile ? 0.95 : 1.55), [types.length, mobile])
-  const configs = useMemo(
-    () => types.map((slug, i) => (slug === 'protagonista' ? cookieConfig : cookieForType(slug, i, mobile))),
-    [types, mobile],
-  )
+function SceneContent({ progress, mobile, dark, floating, quality, carousel, onVisible, onSealed }: SceneContentProps) {
   const config = mobile ? packageConfigMobile : packageConfig
   const theme = config.themes[dark ? 'dark' : 'light']
-  const frame = useRef<PackageFrame>(packageFrame(0, types.length, slots))
-  const cookieRefs = useRef<(Group | null)[]>([])
+  const shape = useMemo(() => packageShape(config), [config])
+  const count = carousel.slugs.length
+  const frame = useRef<PackageFrame>(packageFrame(0))
   const packageRef = useRef<Group>(null)
-  const inside = useMemo(() => types.map((_, i) => insidePosition(i, types.length)), [types])
-  const scratch = useMemo(() => new Vector3(), [])
+  const idleRef = useRef<Group>(null)
+  const groups = useRef(new Map<number, Group>())
   const lastFov = useRef(0)
+  const lastVisible = useRef('')
+  const lastSealed = useRef<boolean | null>(null)
+
+  /**
+   * `current`: la galleta elegida como número real. GSAP lo lleva al nuevo índice por el camino más
+   * corto (con vuelta circular), así todas las galletas se corren juntas a su hueco vecino.
+   */
+  const current = useRef({ value: carousel.index })
+  // Si cambia la lista (llegó el catálogo), se salta a la elegida sin animar: no hay galletas girando
+  // adentro de la bolsa. Si solo cambia la elegida, GSAP la lleva por el camino más corto.
+  const listKey = carousel.slugs.join(',')
+  const lastList = useRef(listKey)
+  useEffect(() => {
+    if (lastList.current !== listKey) {
+      lastList.current = listKey
+      current.current.value = carousel.index
+      return
+    }
+    const from = current.current.value
+    const target = from + relativeIndex(carousel.index, from, count)
+    const tween = gsap.to(current.current, { value: target, duration: SWAP, ease: 'power2.inOut' })
+    return () => {
+      tween.kill()
+    }
+  }, [carousel.index, count, listKey])
+
+  // Montadas: la elegida y 3 a cada lado (por índice del catálogo). Cada una con su configuración y sus
+  // materiales propios (ProceduralCookie): una lateral nunca queda con el aspecto de otra.
+  const mounted = useMemo(() => {
+    if (count === 0) return []
+    const set = new Set<number>()
+    for (let d = -MOUNTED_SIDE; d <= MOUNTED_SIDE; d++) set.add((((carousel.index + d) % count) + count) % count)
+    return [...set]
+  }, [carousel.index, count])
+  const configs = useMemo(
+    () =>
+      new Map(
+        mounted.map((i) => {
+          const slug = carousel.slugs[i] ?? ''
+          return [i, cookie3DFor(slug, mobile)] as const
+        }),
+      ),
+    [mounted, carousel.slugs, mobile],
+  )
+
+  // Solo en tests (antua.force3d): fijar `current` en un valor exacto, para capturar un cambio a mitad de camino.
+  const frozen = useRef<number | null>(null)
+  useEffect(() => {
+    if (!exposeStats) return
+    const w = window as Window & { __antuaFreezeCarousel?: (value: number | null) => void }
+    w.__antuaFreezeCarousel = (value) => {
+      frozen.current = value
+    }
+    return () => {
+      delete w.__antuaFreezeCarousel
+    }
+  }, [])
 
   useFrame((state) => {
     if (exposeStats) (window as Window & { __antuaScene?: { geometries: number } }).__antuaScene = { geometries: state.gl.info.memory.geometries }
+    if (frozen.current !== null) current.current.value = frozen.current
     const camera = state.camera as PerspectiveCamera
-    const f = packageFrame(progress.current, types.length, slots)
+    const f = packageFrame(progress.current)
     frame.current = f
+    const sealed = isSealed(f.tear, f.peel)
+    if (onSealed && sealed !== lastSealed.current) {
+      lastSealed.current = sealed
+      onSealed(sealed)
+    }
     // Cámara: posición, hacia dónde mira y campo de visión, según el progreso.
     camera.position.set(...f.camera.position)
     camera.lookAt(...f.camera.lookAt)
@@ -74,25 +136,37 @@ function SceneContent({ progress, mobile, dark, floating, quality, featured }: S
       camera.updateProjectionMatrix()
       lastFov.current = f.camera.fov
     }
-    // Galletas: apiladas adentro de la bolsa (se ven a través del plástico) y, al abrirla, suben
-    // hasta su lugar en el abanico. El punto de partida sigue a la bolsa (flota, se inclina, baja).
-    const bag = packageRef.current
-    bag?.updateMatrixWorld()
-    cookieRefs.current.forEach((group, i) => {
-      const slot = slots[i]
-      const local = inside[i]
-      const t = f.cookies[i] ?? 0
-      if (!group || !slot || !local) return
-      group.visible = t > 0.001 || f.packageOpacity > 0.01
-      scratch.set(...local)
-      if (bag) scratch.applyMatrix4(bag.matrixWorld)
-      const [x, y, z] = cookiePosition(slot, t, [scratch.x, scratch.y, scratch.z])
-      group.position.set(x, y, z)
-      group.scale.setScalar(config.insideScale + (slot.scale - config.insideScale) * t)
-      group.rotation.x = f.tilt * (1 - t)
-      group.rotation.y = slot.spin * t
-      group.rotation.z = (1 - t) * 0.25 * (i % 2 ? 1 : -1)
-    })
+    // La flotación en reposo de la bolsa, también para las galletas que van adentro (es cero desde
+    // que se rasga, antes de que empiecen a salir).
+    const idle = idleOffsets(floating ? state.clock.getElapsedTime() : 0, f.tear, config)
+    if (idleRef.current) {
+      idleRef.current.position.y = idle.y
+      idleRef.current.rotation.set(0, idle.ry, idle.rz)
+    }
+    // Galletas: cada una toma la pose que devuelve la coreografía (funciones puras).
+    const ctx = { count, edgeTop: shape.edgeTop, compact: mobile }
+    const visible: [number, number][] = []
+    for (const [i, group] of groups.current) {
+      const k = relativeIndex(i, current.current.value, count)
+      const pose = getCookiePose(k, progress.current, ctx)
+      const show = pose.scale > 1e-3 && pose.opacity > 0
+      group.visible = show
+      if (!show) continue
+      group.position.set(...pose.position)
+      group.rotation.set(...pose.rotation)
+      group.scale.setScalar(pose.scale)
+      visible.push([k, i])
+    }
+    if (onVisible) {
+      const list = visible
+        .sort((a, b) => a[0] - b[0])
+        .map(([, i]) => i)
+        .join(',')
+      if (list !== lastVisible.current) {
+        lastVisible.current = list
+        onVisible(list)
+      }
+    }
   })
 
   return (
@@ -104,24 +178,24 @@ function SceneContent({ progress, mobile, dark, floating, quality, featured }: S
       {/* Luz de contorno desde atrás: despega los bordes de la bolsa del fondo (más fuerte en oscuro). */}
       <directionalLight color="#FFF1D6" intensity={dark ? 1.4 : 0.5} position={[-2.5, 2.5, -4]} />
       <PackageModel config={config} theme={theme} quality={quality} frame={frame} floating={floating} rootRef={packageRef} />
-      {configs.map((c, i) => (
-        <group
-          key={types[i]}
-          ref={(g) => {
-            cookieRefs.current[i] = g
-          }}
-          visible={false}
-        >
-          {types[i] === 'protagonista' ? (
-            // El centro del abanico: la protagonista, o la que se elija en el selector.
-            <FeaturedCookie choice={featured} floating={floating} light={mobile} instant={false} />
-          ) : (
-            <group rotation={[c.tilt, 0, 0]}>
+      <group ref={idleRef}>
+        {mounted.map((i) => {
+          const c = configs.get(i)
+          if (!c) return null
+          return (
+            <group
+              key={`${i}-${carousel.slugs[i] ?? ''}`}
+              visible={false}
+              ref={(group) => {
+                if (group) groups.current.set(i, group)
+                else groups.current.delete(i)
+              }}
+            >
               <ProceduralCookie config={c} />
             </group>
-          )}
-        </group>
-      ))}
+          )
+        })}
+      </group>
     </>
   )
 }
@@ -137,8 +211,8 @@ export interface PackageSceneProps {
   floating: boolean
   /** Equipo modesto: densidad de píxeles 1×. */
   lowEnd: boolean
-  /** Galleta del centro elegida en el selector del final. */
-  featured: FeaturedChoice
+  /** Galletas del paquete y del carrusel del final, y la elegida en el selector. */
+  carousel: CookieCarousel
   onReady?: () => void
   className?: string
 }
@@ -153,14 +227,22 @@ function plasticQuality(mobile: boolean, lowEnd: boolean): PlasticQuality {
 }
 
 /** Escena 3D del paquete. Export por defecto para cargarla con React.lazy (chunk aparte con Three.js). */
-export default function PackageScene({ progress, active, mobile, dark, floating, lowEnd, featured, onReady, className }: PackageSceneProps) {
+export default function PackageScene({ progress, active, mobile, dark, floating, lowEnd, carousel, onReady, className }: PackageSceneProps) {
   // Si los cuadros no alcanzan (GPU débil que isLowEndDevice no detecta: no mira la GPU), la escena
   // baja sola a la versión liviana: plástico sin transmisión y densidad 1×. No vuelve a subir.
   const [degraded, setDegraded] = useState(false)
   const degrade = useCallback(() => setDegraded(true), [])
   const light = mobile || lowEnd || degraded
+  // Estado visible para los tests (sin datos personales): qué galletas del catálogo se ven.
+  const containerRef = useRef<HTMLDivElement>(null)
+  const onVisible = useCallback((indices: string) => {
+    if (containerRef.current) containerRef.current.dataset.visible = indices
+  }, [])
+  const onSealed = useCallback((sealed: boolean) => {
+    if (containerRef.current) containerRef.current.dataset.sealed = String(sealed)
+  }, [])
   return (
-    <div aria-hidden="true" className={className}>
+    <div ref={containerRef} aria-hidden="true" data-package-scene="" className={className}>
       <Canvas
         // Teléfonos, equipos modestos o lentos: 1×; el resto, hasta 1,5× (2× casi duplica el trabajo sin verse mejor).
         dpr={light ? 1 : [1, 1.5]}
@@ -172,7 +254,7 @@ export default function PackageScene({ progress, active, mobile, dark, floating,
         {/* Mide unos segundos al empezar; si el promedio cae debajo de ~30 cuadros por segundo, degrada. */}
         {!light && <PerformanceMonitor ms={250} iterations={8} bounds={() => [30, 1000]} onDecline={degrade} onFallback={degrade} />}
         <Suspense fallback={null}>
-          <SceneContent progress={progress} mobile={mobile} dark={dark} floating={floating} quality={plasticQuality(mobile, light)} featured={featured} />
+          <SceneContent progress={progress} mobile={mobile} dark={dark} floating={floating} quality={plasticQuality(mobile, light)} carousel={carousel} onVisible={onVisible} onSealed={onSealed} />
         </Suspense>
       </Canvas>
     </div>

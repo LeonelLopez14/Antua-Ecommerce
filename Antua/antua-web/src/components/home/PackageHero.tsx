@@ -11,7 +11,7 @@ import { useIsDarkTheme } from '../../hooks/useIsDarkTheme'
 import { isLowEndDevice } from '../../lib/deviceTier'
 import { categoryHref } from '../../data/categories'
 import { PACKAGE_STAGES, textLayers } from '../../three/package/packageTimeline'
-import { PACKAGE_SCROLL } from '../../three/package/packageConfig'
+import { FALLBACK_COOKIES, FALLBACK_INDEX, PACKAGE_SCROLL } from '../../three/package/packageConfig'
 import { WebGLErrorBoundary } from '../../three/cookie/WebGLErrorBoundary'
 import { ButtonLink } from '../ui/ButtonLink'
 import { iconButtonClasses } from '../ui/buttonStyles'
@@ -187,16 +187,18 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
   // La flotación en reposo no para sola: WCAG 2.2.2 pide poder pausarla.
   const [paused, setPaused] = useState(false)
   const mount3D = idle && (inView || ready)
-  // El selector solo aparece al final del recorrido: el catálogo se pide cuando la escena ya está lista.
-  const catalog = useCookieCatalog(ready)
+  // Las galletas del paquete SON las del carrusel del final: el catálogo se pide al montar (la versión
+  // animada no entra en la medición de Lighthouse, que no tiene GPU). Mientras no llega, una lista de
+  // respaldo con la protagonista al medio.
+  const catalog = useCookieCatalog()
   const selection = useSelection(catalog.items, catalog.initialIndex)
-  const selected = catalog.items[selection.index]
-  // La escena cambia la galleta del centro recién cuando el usuario elige otra: hasta ahí, la protagonista.
-  const featuredSlug = selection.touched && selected ? selected.slug : null
-  const neighborKey = selection.neighbors.join(',')
-  const featured = useMemo(
-    () => ({ slug: featuredSlug, direction: selection.direction, neighbors: neighborKey ? neighborKey.split(',') : [] }),
-    [featuredSlug, selection.direction, neighborKey],
+  const slugKey = catalog.items.map((item) => item.slug).join(',')
+  const carousel = useMemo(
+    () =>
+      slugKey
+        ? { slugs: slugKey.split(','), index: selection.index }
+        : { slugs: [...FALLBACK_COOKIES], index: FALLBACK_INDEX },
+    [slugKey, selection.index],
   )
   const dragRef = useRef<HTMLDivElement>(null)
   const dragStart = useRef<number | null>(null)
@@ -285,7 +287,7 @@ function AnimatedHero({ onFail }: { onFail: () => void }) {
                   dark={dark}
                   floating={!paused}
                   lowEnd={lowEnd}
-                  featured={featured}
+                  carousel={carousel}
                   onReady={handleReady}
                 />
               </Suspense>

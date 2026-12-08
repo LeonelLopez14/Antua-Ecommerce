@@ -226,3 +226,80 @@ test('sin WebGL: el selector aparece con la ilustración y los mismos controles'
   expect(errors).toEqual([])
   await browser.close()
 })
+
+test.describe('Fase 20: paquete sellado en reposo', () => {
+  test.describe.configure({ timeout: 240_000 })
+  const scene = (page: Page) => page.locator('[data-package-scene]')
+
+  test('con el scroll en 0 está sellado; también después de recargar a mitad de camino y de volver atrás', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: /animación del paquete/ })).toBeVisible({ timeout: 30_000 })
+    await expect(scene(page)).toHaveAttribute('data-sealed', 'true')
+    // Recarga a mitad del recorrido y vuelta arriba (el navegador restaura el scroll y ScrollTrigger recalcula).
+    await scrollTo(page, (await pinEnd(page)) * 0.5)
+    await page.reload()
+    await expect(page.getByRole('button', { name: /animación del paquete/ })).toBeVisible({ timeout: 30_000 })
+    await scrollTo(page, 0)
+    await expect.poll(() => scene(page).getAttribute('data-sealed'), { timeout: 90_000 }).toBe('true')
+    // Ir a otra página y volver con "atrás".
+    await page.getByRole('link', { name: /Ver galletas/ }).first().click()
+    await page.goBack()
+    await expect(page.getByRole('button', { name: /animación del paquete/ })).toBeVisible({ timeout: 30_000 })
+    await scrollTo(page, 0)
+    await expect.poll(() => scene(page).getAttribute('data-sealed'), { timeout: 90_000 }).toBe('true')
+  })
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`captura de referencia en reposo (${scheme}): el paquete entero, sin la línea de rasgado`, async ({ page, isMobile }) => {
+      // Referencias versionadas para escritorio en Windows (el render por software cambia con el sistema).
+      test.skip(isMobile || process.platform !== 'win32', 'Referencia solo de escritorio en Windows.')
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.goto('/')
+      const pause = page.getByRole('button', { name: /Pausar la animación del paquete/ })
+      await expect(pause).toBeVisible({ timeout: 30_000 })
+      // Quieto (sin flotación) y con la calidad ya decidida: la imagen es estable.
+      // dispatchEvent: con WebGL por software casi no hay cuadros y el chequeo de estabilidad de click() no termina.
+      await pause.dispatchEvent('click')
+      await page.waitForTimeout(8000)
+      await expect(scene(page)).toHaveAttribute('data-sealed', 'true')
+      // Una sola captura (el canvas se redibuja siempre: nunca queda idéntico dos veces seguidas).
+      expect(await scene(page).screenshot()).toMatchSnapshot(`paquete-reposo-${scheme}.png`, { maxDiffPixelRatio: 0.02 })
+    })
+  }
+})
+
+test.describe('Fase 20: las laterales del carrusel son las vecinas reales', () => {
+  test.describe.configure({ timeout: 300_000 })
+
+  test('ir de la primera a la última galleta y volver cambia todas las posiciones visibles', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Teclado: solo en el proyecto desktop.')
+    const errors: string[] = []
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text())
+    })
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto('/')
+    await goToFinale(page)
+    const scene = page.locator('[data-package-scene]')
+    const selector = page.getByRole('group', { name: 'Elegí una galleta' })
+    const visible = async () => ((await scene.getAttribute('data-visible')) ?? '').split(',').filter(Boolean)
+
+    // Primera galleta (Inicio en las miniaturas).
+    await selector.getByRole('radio', { checked: true }).focus()
+    await page.keyboard.press('Home')
+    await expect.poll(async () => (await visible()).length, { timeout: 60_000 }).toBeGreaterThan(1)
+    await page.waitForTimeout(5000)
+    const first = await visible()
+    // Última (Fin): todas las posiciones visibles cambian de galleta.
+    await page.keyboard.press('End')
+    await expect.poll(async () => (await visible()).join(), { timeout: 60_000 }).not.toBe(first.join())
+    await page.waitForTimeout(5000)
+    const last = await visible()
+    expect(last.length).toBe(first.length)
+    last.forEach((index, position) => expect({ position, cambia: index !== first[position] }).toEqual({ position, cambia: true }))
+    // Y de vuelta a la primera: lo mismo que al principio.
+    await page.keyboard.press('Home')
+    await expect.poll(async () => (await visible()).join(), { timeout: 60_000 }).toBe(first.join())
+    expect(errors).toEqual([])
+  })
+})

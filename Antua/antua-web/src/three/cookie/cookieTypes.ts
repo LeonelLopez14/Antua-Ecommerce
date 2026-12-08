@@ -50,7 +50,13 @@ export function cookie3DFromLook(look: CookieLook, light = false): CookieConfig 
   }
 }
 
+/** La galleta del paquete de siempre: "Clásica con chips" es la protagonista original (cookieConfig). */
+const PROTAGONIST_SLUG = 'seed-clasica-chips'
+
 /** Configuración 3D del tipo de un producto (la genérica si el slug no tiene ficha). */
 export function cookie3DFor(slug: string, light = false): CookieConfig {
+  if (slug === PROTAGONIST_SLUG) {
+    return light ? { ...cookieConfig, radialSegments: 72, capSegments: 12 } : cookieConfig
+  }
   return cookie3DFromLook(COOKIE_LOOKS[slug] ?? GENERIC_LOOK, light)
 }
