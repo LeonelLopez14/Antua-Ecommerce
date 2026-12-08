@@ -11,8 +11,6 @@ export interface PackageTheme {
   plastic: string
   /** Sellos de arriba y abajo: el mismo plástico, más lechoso. */
   seal: string
-  /** Borde de la abertura al rasgarse. */
-  mouth: string
   /** Sticker: letras y galleta del logo sobre un contorno (halo) y una sombra. */
   ink: string
   halo: string
@@ -92,7 +90,6 @@ export const packageConfig: PackageConfig = {
     light: {
       plastic: '#FFFFFF',
       seal: '#F3ECDF',
-      mouth: '#E8DFCF',
       ink: '#2E2D2C',
       halo: '#FFF8E7',
       shadow: 'rgba(46, 45, 44, 0.35)',
@@ -107,7 +104,6 @@ export const packageConfig: PackageConfig = {
     dark: {
       plastic: '#F2EEE6',
       seal: '#D9D1C2',
-      mouth: '#BDB3A1',
       ink: '#2E2D2C',
       halo: '#F5E6C4',
       shadow: 'rgba(0, 0, 0, 0.6)',
@@ -125,11 +121,12 @@ export const packageConfig: PackageConfig = {
 export const PACKAGE_SCROLL = { desktop: '+=320%', mobile: '+=240%' } as const
 
 /**
- * Galletas que salen del paquete: tipos reales del catálogo (docs/catalogo-visual.md). La del medio
- * es la protagonista: la galleta 3D de siempre (cookieConfig), sin cambios.
+ * Galletas de respaldo, mientras el catálogo no llegó (o si la API falla): tipos reales del catálogo
+ * (docs/catalogo-visual.md). La del medio es la protagonista ("Clásica con chips"). Con el catálogo,
+ * el paquete y el carrusel muestran la galleta elegida y sus vecinas reales.
  */
-export const EMERGING_TYPES_DESKTOP = ['demo-frutilla-blanco', 'demo-doble-cacao', 'protagonista', 'seed-avena-pasas', 'demo-coco-limon']
-export const EMERGING_TYPES_MOBILE = ['demo-doble-cacao', 'protagonista', 'demo-frutilla-blanco']
+export const FALLBACK_COOKIES = ['demo-frutilla-blanco', 'demo-doble-cacao', 'seed-clasica-chips', 'seed-avena-pasas', 'demo-coco-limon'] as const
+export const FALLBACK_INDEX = 2
 
 /** Versión liviana para teléfonos: menos triángulos (la silueta se ve igual a ese tamaño). */
 export const packageConfigMobile: PackageConfig = { ...packageConfig, columns: 32, rows: 12 }

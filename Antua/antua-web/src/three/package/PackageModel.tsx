@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
-  CircleGeometry,
   DoubleSide,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
@@ -13,10 +12,11 @@ import {
   type Mesh,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { createPackageGeometry } from './createPackageGeometry'
+import { createPackageGeometry, packageShape } from './createPackageGeometry'
 import { createContactShadowTexture, createPlasticMap, createStickerTexture } from './frontTexture'
 import type { PackageConfig, PackageTheme } from './packageConfig'
-import { clamp01, type PackageFrame } from './packageTimeline'
+import type { PackageFrame } from './packageTimeline'
+import { deformBody, deformStrip, idleOffsets, isSealed } from './packageTear'
 
 /**
  * Calidad del plástico:
@@ -52,14 +52,17 @@ interface PackageModelProps {
 export function PackageModel({ config, theme, quality, frame, floating, rootRef }: PackageModelProps) {
   const gl = useThree((state) => state.gl)
   const get = useThree((state) => state.get)
+  const wholeRef = useRef<Mesh>(null)
+  const bodyRef = useRef<Mesh>(null)
   const stripRef = useRef<Mesh>(null)
-  const insideRef = useRef<Mesh>(null)
   const shadowRef = useRef<Mesh>(null)
-  const last = useRef({ tear: -1, peel: -1 })
+  const last = useRef({ tear: -1, peel: -1, open: -1 })
 
-  const { body, strip, tearLine } = useMemo(() => createPackageGeometry(config), [config])
-  // Posiciones originales de la franja: la deformación siempre parte de acá (reversible).
+  const { whole, body, strip } = useMemo(() => createPackageGeometry(config), [config])
+  const shape = useMemo(() => packageShape(config), [config])
+  // Posiciones de reposo: las deformaciones siempre parten de acá (reversible).
   const stripBase = useMemo(() => Float32Array.from(strip.getAttribute('position').array), [strip])
+  const bodyBase = useMemo(() => Float32Array.from(body.getAttribute('position').array), [body])
   const sticker = useMemo(() => createStickerTexture(config, theme), [config, theme])
   const plasticMap = useMemo(() => createPlasticMap(config), [config])
   const shadowTexture = useMemo(() => createContactShadowTexture(), [])
@@ -110,12 +113,9 @@ export function PackageModel({ config, theme, quality, frame, floating, rootRef 
         polygonOffsetFactor: -2,
       }),
       hidden: new MeshBasicMaterial({ visible: false }),
-      // Borde de la abertura: el mismo plástico, más lechoso, visto de canto.
-      mouth: new MeshStandardMaterial({ color: theme.mouth, roughness: 0.4, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }),
       shadow: new MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: theme.contactShadow }),
     }
   }, [quality, theme, plasticMap, envMap, sticker, shadowTexture])
-  const insideGeometry = useMemo(() => new CircleGeometry(1, 40), [])
   const shadowGeometry = useMemo(() => new PlaneGeometry(1, 1), [])
 
   // Transmisión a media resolución: la pasada extra cuesta la mitad y no se nota en el plástico.
@@ -131,109 +131,80 @@ export function PackageModel({ config, theme, quality, frame, floating, rootRef 
 
   // Todo lo creado a mano se libera al desmontar o al cambiar de tema (sin fugas de memoria).
   useEffect(() => () => {
+    whole.dispose()
     body.dispose()
     strip.dispose()
-  }, [body, strip])
+  }, [whole, body, strip])
   useEffect(() => () => sticker.dispose(), [sticker])
   useEffect(() => () => plasticMap.dispose(), [plasticMap])
   useEffect(() => () => shadowTexture.dispose(), [shadowTexture])
   useEffect(() => () => envMap.dispose(), [envMap])
   useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials])
-  useEffect(() => () => {
-    insideGeometry.dispose()
-    shadowGeometry.dispose()
-  }, [insideGeometry, shadowGeometry])
-
-  const halfW = config.width / 2
-  const hingeY = config.height / 2 - config.sealHeight
+  useEffect(() => () => shadowGeometry.dispose(), [shadowGeometry])
 
   useFrame(({ clock }) => {
     const f = frame.current
     const root = rootRef.current
     if (!f || !root) return
 
-    // Reposo: flota y se balancea; a medida que se abre, se aquieta.
-    const calm = 1 - clamp01(f.tear * 1.5)
-    const t = floating ? clock.getElapsedTime() : 0
-    const w = (Math.PI * 2) / (config.idle.duration * 2)
-    root.position.y = f.packageY + Math.sin(t * w) * config.idle.float * calm
-    root.rotation.y = Math.sin(t * w * 0.7) * config.idle.sway * calm
-    root.rotation.z = Math.sin(t * w * 0.5) * config.idle.sway * 0.25 * calm
+    // Reposo: flota y se balancea; a medida que se abre, se aquieta (la escena aplica lo mismo a las
+    // galletas que van adentro).
+    const idle = idleOffsets(floating ? clock.getElapsedTime() : 0, f.tear, config)
+    root.position.y = f.packageY + idle.y
+    root.rotation.y = idle.ry
+    root.rotation.z = idle.rz
     root.rotation.x = f.tilt
     root.visible = f.packageOpacity > 0.01
     // Al bajar, todo se desvanece junto (cada material con su opacidad máxima).
     for (const [material, max] of [
       [materials.plastic, quality === 'basic' ? theme.basicOpacity : 1],
       [materials.sticker, 1],
-      [materials.mouth, 0.35],
       [materials.shadow, theme.contactShadow],
     ] as const) {
       material.opacity = max * f.packageOpacity
     }
 
-    const inside = insideRef.current
-    if (inside) inside.visible = f.tear > 0.02
-    // La sombra se queda en el piso aunque el paquete flote o se incline.
+    // Sombra: se queda en el piso aunque el paquete flote o se incline.
     const shadow = shadowRef.current
     if (shadow) shadow.position.y = -root.position.y - config.height / 2 - 0.12
 
-    // Franja: solo se recalcula si cambió el rasgado o el despegue.
-    const mesh = stripRef.current
-    if (!mesh || (f.tear === last.current.tear && f.peel === last.current.peel)) return
-    last.current = { tear: f.tear, peel: f.peel }
-    const position = mesh.geometry.getAttribute('position') as BufferAttribute
-    const out = position.array as Float32Array
-    const theta = f.peel * 1.9 // giro de toda la franja sobre su extremo derecho
-    const [tx, ty, tz] = config.peelTravel
-    for (let i = 0; i < out.length; i += 3) {
-      let x = stripBase[i] ?? 0
-      let y = stripBase[i + 1] ?? 0
-      let z = stripBase[i + 2] ?? 0
-      // 1) Rasgado: el tramo ya rasgado se suelta y se curva hacia afuera, más lejos de la costura.
-      const u = (x + halfW) / config.width
-      const free = clamp01((f.tear * 1.25 - u) / 0.25)
-      const above = Math.max(0, y - tearLine(x))
-      const curl = free * config.peelCurl * (0.25 + above * 2.2)
-      y += free * 0.05
-      z += Math.sin(curl) * (0.15 + above)
-      y -= (1 - Math.cos(curl)) * above * 0.5
-      // 2) Despegue: gira sobre el extremo derecho de la costura y viaja hacia arriba y afuera.
-      if (theta > 0) {
-        const dx = x - halfW
-        const dy = y - hingeY
-        x = halfW + dx * Math.cos(theta) - dy * Math.sin(theta)
-        y = hingeY + dx * Math.sin(theta) + dy * Math.cos(theta)
-        x += tx * f.peel
-        y += ty * f.peel
-        z += tz * f.peel
-      }
-      out[i] = x
-      out[i + 1] = y
-      out[i + 2] = z
+    // Sellado (progreso 0): la malla entera, sin costura. Apenas empieza el rasgado, cuerpo y franja.
+    const sealed = isSealed(f.tear, f.peel)
+    if (wholeRef.current) wholeRef.current.visible = sealed
+    if (bodyRef.current) bodyRef.current.visible = !sealed
+    if (stripRef.current) stripRef.current.visible = !sealed && f.peel < 0.98
+
+    // Deformaciones (funciones puras, packageTear.ts): solo si cambió algo.
+    if (f.tear === last.current.tear && f.peel === last.current.peel && f.open === last.current.open) return
+    const stripMesh = stripRef.current
+    if (stripMesh && (f.tear !== last.current.tear || f.peel !== last.current.peel)) {
+      const position = stripMesh.geometry.getAttribute('position') as BufferAttribute
+      deformStrip(stripBase, position.array as Float32Array, f.tear, f.peel, config, shape)
+      position.needsUpdate = true
+      stripMesh.geometry.computeVertexNormals()
+      stripMesh.geometry.computeBoundingSphere()
     }
-    position.needsUpdate = true
-    mesh.geometry.computeVertexNormals()
-    mesh.geometry.computeBoundingSphere()
-    mesh.visible = f.peel < 0.98
+    const bodyMesh = bodyRef.current
+    if (bodyMesh && f.open !== last.current.open) {
+      const position = bodyMesh.geometry.getAttribute('position') as BufferAttribute
+      deformBody(bodyBase, position.array as Float32Array, f.open, shape)
+      position.needsUpdate = true
+      bodyMesh.geometry.computeVertexNormals()
+      bodyMesh.geometry.computeBoundingSphere()
+    }
+    last.current = { tear: f.tear, peel: f.peel, open: f.open }
   })
 
   return (
     <group ref={rootRef}>
-      {/* Plástico: después de las galletas (que son opacas), así se ven a través. */}
-      <mesh geometry={body} material={materials.plastic} renderOrder={1} />
-      {/* El sticker, impreso sobre el frente del cuerpo. */}
-      <mesh geometry={body} material={[materials.sticker, materials.hidden]} renderOrder={2} />
-      <mesh ref={stripRef} geometry={strip} material={materials.plastic} renderOrder={1} />
-      {/* Boca: el plástico de canto, apenas visible, justo debajo de la línea de rasgado. */}
-      <mesh
-        ref={insideRef}
-        geometry={insideGeometry}
-        material={materials.mouth}
-        position={[0, config.tearY - 0.06, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        scale={[halfW * 0.94, config.depth * 0.9, 1]}
-        renderOrder={1}
-      />
+      {/* Plástico: después de las galletas (que son opacas), así se ven a través. Sellado, una sola
+          malla; rasgado, el cuerpo (con la boca que se abre) y la franja. La boca queda abierta: no
+          hay ninguna tapa que la cruce. */}
+      <mesh ref={wholeRef} geometry={whole} material={materials.plastic} renderOrder={1} />
+      <mesh ref={bodyRef} geometry={body} material={materials.plastic} renderOrder={1} visible={false} />
+      <mesh ref={stripRef} geometry={strip} material={materials.plastic} renderOrder={1} visible={false} />
+      {/* El sticker, impreso sobre el frente (va por debajo de la línea de rasgado: no se mueve). */}
+      <mesh geometry={whole} material={[materials.sticker, materials.hidden]} renderOrder={2} />
       {/* Sombra de apoyo (sobre todo en claro): un óvalo difuso en el piso. */}
       {theme.contactShadow > 0 && (
         <mesh ref={shadowRef} geometry={shadowGeometry} material={materials.shadow} rotation={[-Math.PI / 2, 0, 0]} scale={[config.width * 1.25, config.depth * 3.2, 1]} />

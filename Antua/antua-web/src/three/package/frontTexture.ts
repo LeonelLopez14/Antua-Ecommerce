@@ -142,8 +142,8 @@ export function createPlasticMap(config: PackageConfig, width = 256): CanvasText
     ctx.fillStyle = `rgba(245, ${55 + Math.round(rand() * 25)}, 0, ${0.15 + rand() * 0.2})`
     ctx.fillRect(x, seal, 1 + rand() * 2, height - seal * 2)
   }
-  // Sellos: lechosos.
-  ctx.fillStyle = 'rgb(110, 150, 0)'
+  // Sellos: film lechoso, no opaco (Fase 20: antes parecían cartón).
+  ctx.fillStyle = 'rgb(190, 105, 0)'
   ctx.fillRect(0, 0, width, seal)
   ctx.fillRect(0, height - seal, width, seal)
   texture.needsUpdate = true
