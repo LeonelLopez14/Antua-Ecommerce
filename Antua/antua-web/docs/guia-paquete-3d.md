@@ -14,7 +14,9 @@ Esta guía explica cómo está armado y cómo ajustarlo sin romper el rendimient
 | `src/three/package/packageConfig.ts` | Números para ajustar a mano: medidas, rasgado, colores por tema, largo del recorrido y qué galletas salen. |
 | `src/three/package/createPackageGeometry.ts` | Geometría procedural del paquete: el cuerpo y la franja superior comparten un borde dentado. |
 | `src/three/package/frontTexture.ts` | El sticker del frente (logo, "Antua" y "Galletas caseras", con halo y sombra, sobre fondo transparente), el mapa del plástico (sellos lechosos, arrugas) y la sombra de apoyo. Todo en canvas. |
-| `src/three/package/FeaturedCookie.tsx` | La galleta del centro del abanico, que cambia con el selector (transición con GSAP, vecinas precargadas). |
+| `src/three/package/cookieChoreography.ts` | **Coreografía pura de las galletas** (Fase 20): `getCookiePose` (adentro, subida y vuelo) y `getCarouselLayout` (el carrusel del final). La escena solo aplica lo que devuelven. |
+| `src/three/package/packageTear.ts` | Rasgado de la franja, apertura de la boca y flotación en reposo, como funciones puras. |
+| `src/three/package/collision.ts` | Cajas orientadas y su separación (teorema del eje separador), para los tests geométricos. |
 | `src/three/cookie/cookieTypes.ts` | La galleta 3D de cada tipo del catálogo, derivada de su ilustración. |
 | `src/components/home/CookieSelector.tsx` y `src/hooks/useCookieCatalog.ts` | El selector del final (controles, miniaturas, ficha corta) y la lista de galletas que viene de la API. |
 | `qa/fase19-captures.ts` | Las capturas de `docs/capturas/fase-19/`. |
@@ -58,7 +60,7 @@ Con dos mallas, el borde es exactamente el mismo en las dos piezas (sin huecos n
 ## Plástico transparente y sticker (Fase 19)
 
 **El paquete es una bolsa de plástico transparente.**
-- Se ven las galletas apiladas adentro, y son las mismas que después salen: `insidePosition` da su lugar en la bolsa, y la escena lo convierte a coordenadas de la escena con la matriz del paquete. Así siguen a la bolsa cuando flota, se inclina y baja.
+- Se ven las galletas apiladas adentro, y son las mismas que después salen. Su lugar en la bolsa lo da `insideSlot` (cookieChoreography.ts).
 - El rasgado no cambió: deforma la franja en la CPU, no descarta fragmentos, y funciona igual con el material transparente.
 
 **Material (`PackageModel.tsx`).** Hay dos calidades, `PlasticQuality`:
@@ -96,14 +98,14 @@ Con dos mallas, el borde es exactamente el mismo en las dos piezas (sin huecos n
 Al llegar al final se puede cambiar la galleta del centro para ver todos los diseños 3D.
 
 - **Datos:** `useCookieCatalog` trae los productos activos de la API que tienen ficha (`COOKIE_LOOKS`), con nombre, una oración de descripción y precio "desde". Arranca en "Clásica con chips", la protagonista. Si la API falla, no hay selector y el final muestra el texto de siempre.
-- **Estado:** `PackageHero` guarda la galleta elegida y la comparten la capa HTML (`CookieSelector`) y la escena (`featured` → `FeaturedCookie`). La escena cambia recién cuando el usuario elige otra; hasta ahí se ve la protagonista con su rig de siempre.
+- **Estado:** `PackageHero` guarda la galleta elegida. La comparten la capa HTML (`CookieSelector`) y la escena (`carousel` = la lista del catálogo y el índice elegido).
 - **Interacción:**
   - **Botones:** anterior y siguiente, que dan la vuelta.
   - **Miniaturas:** un `radiogroup` con roving tabindex (flechas, Inicio y Fin).
   - **Arrastre:** horizontal sobre la galleta, en una capa con `touch-action: pan-y` que solo existe con el final a la vista. No se capturan la rueda ni el scroll.
   - **Foco:** cualquier foco dentro de la capa final lleva el scroll al final (`revealFinale`).
 - **Accesibilidad:** `aria-label` en los controles; el grupo se llama "Elegí una galleta". Una región `aria-live="polite"` anuncia "nombre, desde $ precio. Galleta n de N".
-- **Transición** (`FeaturedCookie`): 550 ms con GSAP. La actual sale girando y achicándose hacia un lado; la nueva entra desde el otro.
+- **Transición:** el carrusel continuo de la Fase 20, en `## Coreografía de las galletas`.
 - **Memoria:**
   - Están montadas la actual, la que sale (solo durante la transición) y las dos vecinas, precargadas e invisibles.
   - Las demás se desmontan y `ProceduralCookie` libera geometría y materiales.
@@ -150,19 +152,70 @@ Un test verifica que no haya dos tipos iguales. Si cambia una ilustración, camb
 
 La protagonista del paquete sigue siendo `cookieConfig` (la galleta 3D original). En teléfonos se usa la versión liviana (`cookie3DFor(slug, true)`), con menos triángulos.
 
+## Coreografía de las galletas (Fase 20)
+
+Desde la Fase 20, todo lo que hacen las galletas sale de **funciones puras del progreso**, en `cookieChoreography.ts`:
+- La escena (`PackageScene`) solo aplica posición, rotación y escala.
+- Como son funciones puras, un test muestrea **toda** la animación y comprueba numéricamente que nada atraviesa nada (`cookieChoreography.test.ts`).
+- Antes, la lógica estaba mezclada con el render, y así aparecieron los atravesamientos.
+
+### Las funciones
+
+| Función | Qué devuelve |
+|---|---|
+| `getCookiePose(k, progreso, ctx)` | La pose (posición, rotación, escala, opacidad y fase) de la galleta en la posición `k` del carrusel, en la escena. |
+| `getCookieBagPose(k, progreso, ctx)` | Lo mismo, en coordenadas de la bolsa, mientras está adentro o subiendo. Es la que usan los tests de las paredes. |
+| `getCarouselLayout(i, current, N)` | El lugar de la galleta `i` del catálogo cuando el selector está en `current` (un número real). |
+| `relativeIndex(i, current, N)` | La posición relativa `k`, con vuelta circular, entre `-N/2` y `N/2`. |
+| `packageShape(config)` | La forma real del paquete: espesor interior, línea de rasgado y apertura de la boca. La comparten la malla y los tests. |
+
+### La salida
+
+1. **Adentro:** las galletas van paradas y de frente (el espesor hacia la cámara), en **tres capas de profundidad** que caben en el espesor real de la almohada (`insideSlot`):
+   - adelante, la del centro (`k = 0`);
+   - al medio, `k = ±1`;
+   - atrás, `k = ±2`.
+
+   Antes iban inclinadas 0,85 rad y casi duplicaban el espesor interior: por eso cruzaban el plástico.
+2. **La boca se abre:** `packageFrame().open` va de 0 a 1 mientras se rasga. `deformBody` separa cada pared hacia afuera cerca del borde (`MOUTH.flare` y `MOUTH.from`), sin abrir los costados. No hay ninguna tapa cruzando la boca.
+3. **Suben casi verticales** dentro de la bolsa, cada una en su capa, hasta quedar enteras por encima del borde dentado (`exitHeight`). Recién ahí se separan.
+4. **Vuelan** a su lugar del carrusel: giran de "paradas" a la inclinación final (`COOKIE_TILT`) y cambian de escala.
+5. **Escalonamiento** (`EMERGE_LAYERS`): primero salen las de atrás, después las del medio y al final la del centro. Así ninguna se cruza con una que todavía no salió. El paquete baja recién después.
+
+### El carrusel del final
+
+- **Valor que lo mueve:** `current`, un número real que GSAP anima (550 ms) cuando cambia la elegida.
+- **Lugar de cada galleta:** sale de su `k` relativo con `getCarouselLayout`. La del centro va adelante y más grande; las vecinas, atrás y a los costados; se ven cinco (`k` de -2 a 2).
+- **Separación sin cruces:** se calcula con el **radio real** (`COOKIE_BOUNDS`) por la escala. La pendiente que se integra garantiza, para cualquier `k` real, al menos `R·(escala(k) + escala(k+1)) + gap` entre vecinas. Así nunca se cruzan, ni en reposo ni a mitad de un cambio.
+- **Vuelta circular:** las de los extremos se achican hasta cero antes del salto, así ninguna cruza el centro. Con pocas galletas (3 o 4), el borde se acerca.
+- **Identidad de cada galleta:** su **índice del catálogo** (montadas: la elegida y 3 a cada lado). Cada una con su configuración y sus materiales. Por eso las laterales son siempre las vecinas reales y se corren al navegar.
+- **Atributos para los tests:** `data-visible` (índices visibles, de izquierda a derecha) y `data-sealed`, en el contenedor de la escena.
+
+### Cómo ajustar sin romper los tests
+
+- **Volumen de la galleta** (`COOKIE_BOUNDS`): sale de la geometría real de los 25 tipos (`cookieBounds.test.ts`). Si cambian los chips o el domo, el test avisa y hay que actualizarlo.
+- **Abanico y carrusel** (`CAROUSEL`):
+  - escala del centro y de las vecinas (también para teléfonos);
+  - `gap`, `drop` y `depth`.
+
+  Cualquier valor es seguro mientras la escala no crezca hacia afuera: la separación se recalcula sola.
+- **Boca** (`MOUTH`): más `flare` da más lugar para salir. Si se reduce, el test de las paredes puede fallar.
+- **Pila de adentro** (`insideSlot`, `INSIDE_SCALE`): las capas tienen que separarse más que el espesor de una galleta (unos 0,17 a escala 0,32) y caber en el espesor de la almohada. El test lo mide en cada punto del borde de cada galleta.
+- **Escalonamiento** (`EMERGE_LAYERS`): si dos capas se solapan demasiado en el tiempo, el test de las parejas lo detecta.
+- **Después de ajustar:** corré `pnpm vitest run src/three/package`. El test imprime la holgura mínima de las paredes, de las parejas y del paquete, y en el carrusel la separación mínima y el peor caso.
+
 ## Ajustes frecuentes
 
 - **Más largo o más corto:** `PACKAGE_SCROLL` en `packageConfig.ts`. Si cambia, actualizá también `DEVICES[].scroll` en `qa/package-captures.ts`.
 - **Ritmo de cada etapa:** `PACKAGE_STAGES`. Mantené el orden (los tests lo controlan) y una pequeña superposición entre etapas.
 - **Textos:** el contenido está en `PackageHero.tsx`. Cuándo aparece cada capa está en `textLayers()` (`packageTimeline.ts`). Nunca hay dos capas del todo visibles a la vez.
-- **Galletas que salen:** `EMERGING_TYPES_DESKTOP` y `EMERGING_TYPES_MOBILE`, con slugs de `docs/catalogo-visual.md`. La del medio es `'protagonista'`. Toman la masa, el borde y el color de los toppings de `COOKIE_LOOKS`, con la forma de la galleta 3D.
-- **Abanico:** `fanSlots(count, spread)`. En teléfonos se usa una apertura de 0,95 para que las de los costados entren en pantalla.
+- **Galletas que salen:** son la elegida en el selector (al principio, "Clásica con chips") y sus vecinas reales del catálogo. Mientras el catálogo no llegó, se usa `FALLBACK_COOKIES`. Para el abanico, la boca, el escalonamiento y el carrusel, ver `## Coreografía de las galletas`.
 - **Colores del paquete:** `packageConfig.themes`. Son colores de material, derivados de la paleta de DESIGN.md: la luz los modifica, así que no son tokens de UI.
 - **Logo y textos del frente:** salen de `src/brand/logoGeometry.ts`. Si cambia el logo, el paquete lo toma solo.
 - **Póster y composición estática:** `PackageArt.tsx`. Si cambian las proporciones del paquete 3D, ajustá el póster para que el cambio al 3D no salte.
 
-- **Plástico y sticker:** `packageConfig.themes` (colores, reflejo, opacidad de la versión liviana, sombra) y `packageConfig.sticker` (contorno). La pila de adentro está en `insidePosition` y `insideScale`.
-- **Selector:** la duración del cambio (`SWAP`) está en `FeaturedCookie.tsx`.
+- **Plástico y sticker:** `packageConfig.themes` (colores, reflejo, opacidad de la versión liviana, sombra) y `packageConfig.sticker` (contorno). La pila de adentro está en `insideSlot` e `INSIDE_SCALE`.
+- **Selector:** la duración del cambio (`SWAP`) está en `PackageScene.tsx`.
 
 Después de ajustar, sacá las capturas y miralas:
 

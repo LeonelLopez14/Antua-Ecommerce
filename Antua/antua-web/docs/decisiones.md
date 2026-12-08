@@ -205,6 +205,26 @@ El detalle de cómo se implementó está en [progreso.md](progreso.md), por fase
   - Las capturas y los tests, que corren sin GPU, ven la versión liviana después de los primeros segundos.
   - El criterio está en [guia-paquete-3d.md](guia-paquete-3d.md).
 
+## 14. La coreografía del paquete como funciones puras, verificada con geometría
+
+- **Contexto:** en la Fase 19, las galletas atravesaban el plástico al salir, en el carrusel se cruzaban y las laterales no cambiaban. La lógica estaba mezclada con el render (posiciones calculadas cuadro a cuadro, una galleta del centro aparte y laterales fijas), y solo se revisaba mirando capturas.
+- **Decisión:**
+  - **Funciones puras:** todo lo que hacen las galletas sale de funciones puras del progreso (`getCookiePose`, `getCarouselLayout`), y la escena solo aplica el resultado.
+  - **Tests que miden:** muestrean toda la animación (cada 0,01 de progreso y cada 0,02 de `current`) con volúmenes orientados de la galleta REAL, cuyas medidas salen de la geometría de los 25 tipos:
+    - nada atraviesa las paredes del paquete mientras está adentro;
+    - ninguna pareja se toca;
+    - las que salieron no se meten en el paquete.
+  - **Carrusel continuo:** un `current` real que anima GSAP. La separación sale del radio por la escala, con una cota que vale para cualquier posición intermedia.
+  - **Galletas por índice del catálogo:** se identifican por su posición en el catálogo, no por un lugar fijo del abanico.
+  - **Malla entera mientras está sellado:** el paquete se dibuja con una sola malla hasta que empieza el rasgado.
+- **Descartado:**
+  - **Detectar choques mirando capturas:** no alcanza, porque se cruzan por unos pocos cuadros.
+  - **Esferas como volumen:** una galleta es un disco; con una esfera, el test sería o demasiado permisivo o imposible de cumplir.
+  - **Física en tiempo real:** pesada, no reversible con el scroll y no se puede probar exhaustivamente.
+- **Consecuencias:**
+  - Ajustar la animación es cambiar números. Si un ajuste crea un atravesamiento, el test lo dice con el progreso y el punto exactos ([guia-paquete-3d.md](guia-paquete-3d.md)).
+  - La cámara final se alejó un poco para que se vean las vecinas reales.
+
 ---
 
 Decisiones más chicas, con su porqué en el código o en progreso.md:
