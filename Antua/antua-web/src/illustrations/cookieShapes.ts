@@ -60,6 +60,11 @@ export interface IllustrationOptions {
   tile?: string | null
   /** Radio del azulejo. 0 cuando lo recorta un contenedor redondeado (imagen de producto). */
   tileRadius?: number
+  /**
+   * `low`: sin migas ni granulado. Para galletas que se ven chicas o tapadas (el paquete en SVG de la
+   * Home): menos nodos en el DOM y menos trabajo en la carga, sin cambio visible a ese tamaño.
+   */
+  detail?: 'full' | 'low'
 }
 
 /** Un nodo SVG plano. `part` marca piezas que el renderizador React adapta al tema oscuro. */
@@ -82,6 +87,22 @@ const SAGE = '#7E8A74' // border-control (salvia oscura, legible)
 const PAPER = '#E9D2AE' // papel kraft: dark-accent-main (#D7A46A) mezclado con bg
 
 const r1 = (n: number) => Math.round(n * 10) / 10
+
+/** Mezcla dos colores hex (#RRGGBB): t = 0 da `a`, t = 1 da `b`. Relieve con tonos planos, sin degradados. */
+function mix(a: string, b: string, t: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
+  const out = [0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t))
+  return `#${out.map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+}
+/** Tostado: el color hacia un marrón muy oscuro (no negro puro, DESIGN.md §7). */
+const toast = (color: string, t: number) => mix(color, '#3A2212', t)
+/** Más claro: hacia la crema de la paleta. */
+const lighten = (color: string, t: number) => mix(color, '#FFF8E7', t)
+/** Luminancia aproximada (0 a 1) de un color hex: decide si una masa es oscura. */
+const lum = (hex: string) => {
+  const ch = (i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255
+  return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2)
+}
 
 /** Pseudoaleatorio determinista (mulberry32). */
 function rng(seed: number): () => number {
@@ -141,25 +162,43 @@ function toppingNodes(look: CookieLook, rand: () => number, cx: number, cy: numb
   const color = (i: number) => (look.toppingAccent && i % 3 === 2 ? look.toppingAccent : look.toppingColor)
   const rot = () => Math.round(rand() * 180)
   const s = r / 70 // tamaño relativo a la galleta grande
+  const small = r < 30
+  const darkDough = lum(look.dough) < 0.35
 
   switch (look.topping) {
     case 'chips':
     case 'chunks': {
-      const size = (look.topping === 'chips' ? 9 : 15) * s
-      return scatter(rand, count, cx, cy, inner, size * 1.8).map(([x, y], i) => {
-        const w = size * (0.8 + rand() * 0.45)
-        return {
+      const size = (look.topping === 'chips' ? 11 : 15) * s
+      return scatter(rand, count, cx, cy, inner, size * 1.7).map(([x, y], i): SvgNode => {
+        // Tamaños variados (de 0,6 a 1,35) y formas irregulares de 5 o 6 vértices: hechos a mano.
+        const w = size * (0.6 + rand() * 0.75)
+        const sides = rand() < 0.5 ? 5 : 6
+        const pts = Array.from({ length: sides }, (_, k) => {
+          const a = (k / sides) * Math.PI * 2 + rand() * 0.5
+          const rr = (w / 2) * (look.topping === 'chips' ? 0.8 + rand() * 0.35 : 0.65 + rand() * 0.55)
+          return `${r1(x + Math.cos(a) * rr)} ${r1(y + Math.sin(a) * rr * 0.85)}`
+        })
+        const piece: SvgNode = {
           tag: 'path',
+          // Sobre una masa oscura (doble cacao, triple chocolate), los chips oscuros llevan un contorno
+          // más claro: si no, desaparecen.
           attrs: {
-            // Gota redondeada (chip) o trozo irregular.
-            d:
-              look.topping === 'chips'
-                ? `M${r1(x)} ${r1(y - w * 0.6)}q${r1(w * 0.55)} ${r1(w * 0.55)} ${r1(w * 0.45)} ${r1(w)}q${r1(-0.45 * w)} ${r1(w * 0.3)} ${r1(-0.9 * w)} 0q${r1(-0.1 * w)} ${r1(-0.45 * w)} ${r1(w * 0.45)} ${r1(-w)}Z`
-              : `M${r1(x - w / 2)} ${r1(y - w * 0.3)}l${r1(w * 0.55)} ${r1(-w * 0.25)} ${r1(w * 0.45)} ${r1(w * 0.35)} ${r1(-w * 0.1)} ${r1(w * 0.5)} ${r1(-w * 0.7)} ${r1(w * 0.1)}Z`,
+            d: `M${pts.join('L')}Z`,
             fill: color(i),
-            transform: `rotate(${rot()} ${r1(x)} ${r1(y)})`,
+            stroke: darkDough && lum(color(i)) < 0.3 ? mix(look.dough, '#FFF8E7', 0.2) : color(i),
+            'stroke-width': r1(1.4 * s),
             'stroke-linejoin': 'round',
           },
+        }
+        // Brillo chiquito en las piezas grandes: chocolate que se derritió un poco.
+        if (small || w < size * 0.9) return piece
+        return {
+          tag: 'g',
+          attrs: {},
+          children: [
+            piece,
+            { tag: 'ellipse', attrs: { cx: r1(x - w * 0.15), cy: r1(y - w * 0.18), rx: r1(w * 0.16), ry: r1(w * 0.09), fill: '#FFFFFF', opacity: 0.28 } },
+          ],
         }
       })
     }
@@ -258,6 +297,16 @@ function textureNodes(look: CookieLook, rand: () => number, cx: number, cy: numb
     tag: 'circle',
     attrs: { cx: r1(x), cy: r1(y), r: r1((1 + rand() * 1.2) * s), fill: look.edge, opacity: 0.45 },
   }))
+  // Granulado: puntitos tostados y claros que le dan miga a la masa. Solo en las galletas grandes:
+  // en las del regalo no se nota y engorda el SVG.
+  const dark = toast(look.dough, 0.35)
+  const light = lighten(look.dough, 0.55)
+  scatter(rand, r >= 45 ? 26 : 0, cx, cy, r * 0.8, 4.5 * s).forEach(([x, y], i) => {
+    nodes.push({
+      tag: 'circle',
+      attrs: { cx: r1(x), cy: r1(y), r: r1((0.5 + rand() * 0.6) * s), fill: i % 2 ? dark : light, opacity: i % 2 ? 0.4 : 0.55 },
+    })
+  })
   if (look.texture === 'cracked') {
     for (let i = 0; i < 3; i++) {
       const a = rand() * Math.PI * 2
@@ -282,7 +331,7 @@ function textureNodes(look: CookieLook, rand: () => number, cx: number, cy: numb
 }
 
 /** Una galleta completa: sombra, borde, cara, brillo, textura y toppings. */
-function cookieNodes(look: CookieLook, cx: number, cy: number, r: number, seedOffset: number, scale: number, withShadow = true): SvgNode {
+function cookieNodes(look: CookieLook, cx: number, cy: number, r: number, seedOffset: number, scale: number, withShadow = true, low = false): SvgNode {
   const rand = rng(look.seed * 101 + seedOffset)
   const s = r / 70
   // Galletas chicas (bandejas de 6 y 12): círculos simples y sin migas. A ese tamaño se ven igual
@@ -293,20 +342,33 @@ function cookieNodes(look: CookieLook, cx: number, cy: number, r: number, seedOf
     attrs: {},
     children: [
       ...(withShadow
-        ? [{ tag: 'ellipse' as const, attrs: { cx: r1(cx + 3 * s), cy: r1(cy + r * 0.93), rx: r1(r * 0.86), ry: r1(r * 0.15), fill: INK, opacity: 0.12 } }]
+        ? [
+            // Sombra de apoyo: una elipse amplia y suave, y un núcleo más oscuro pegado a la galleta.
+            { tag: 'ellipse' as const, attrs: { cx: r1(cx + 3 * s), cy: r1(cy + r * 0.93), rx: r1(r * 0.9), ry: r1(r * 0.16), fill: INK, opacity: 0.1 } },
+            { tag: 'ellipse' as const, attrs: { cx: r1(cx + 2 * s), cy: r1(cy + r * 0.9), rx: r1(r * 0.66), ry: r1(r * 0.09), fill: INK, opacity: 0.14 } },
+          ]
         : []),
+      // Borde: anillo tostado oscuro, que recorta la galleta sobre cualquier fondo.
       small
-        ? { tag: 'circle', attrs: { cx: r1(cx), cy: r1(cy), r: r1(r), fill: look.edge } }
-        : { tag: 'path', attrs: { d: wobblyCircle(rand, cx, cy, r), fill: look.edge } },
+        ? { tag: 'circle', attrs: { cx: r1(cx), cy: r1(cy), r: r1(r), fill: look.edge, stroke: toast(look.edge, 0.4), 'stroke-width': r1(2.2 * s) } }
+        : { tag: 'path', attrs: { d: wobblyCircle(rand, cx, cy, r), fill: look.edge, stroke: toast(look.edge, 0.4), 'stroke-width': r1(2.6 * s), 'stroke-linejoin': 'round' } },
+      // Banda dorada entre el borde y la cara: el tostado que baja hacia el centro.
+      ...(small
+        ? []
+        : [{ tag: 'path' as const, attrs: { d: wobblyCircle(rand, cx - 0.8 * s, cy - 1.4 * s, r * 0.93, 0.03), fill: mix(look.edge, look.dough, 0.5) } }]),
       small
-        ? { tag: 'circle', attrs: { cx: r1(cx - 1.5 * s), cy: r1(cy - 2.5 * s), r: r1(r * 0.86), fill: look.dough } }
-        : { tag: 'path', attrs: { d: wobblyCircle(rand, cx - 1.5 * s, cy - 2.5 * s, r * 0.88, 0.03), fill: look.dough } },
-      // Brillo plano arriba a la izquierda: relieve sin degradados.
+        ? { tag: 'circle', attrs: { cx: r1(cx - 1.5 * s), cy: r1(cy - 2.5 * s), r: r1(r * 0.84), fill: look.dough } }
+        : { tag: 'path', attrs: { d: wobblyCircle(rand, cx - 1.5 * s, cy - 2.5 * s, r * 0.85, 0.03), fill: look.dough } },
+      // Brillo suave arriba a la izquierda, en dos capas planas.
       {
         tag: 'ellipse',
-        attrs: { cx: r1(cx - r * 0.34), cy: r1(cy - r * 0.4), rx: r1(r * 0.26), ry: r1(r * 0.13), fill: '#FFFFFF', opacity: 0.1, transform: `rotate(-30 ${r1(cx - r * 0.34)} ${r1(cy - r * 0.4)})` },
+        attrs: { cx: r1(cx - r * 0.3), cy: r1(cy - r * 0.38), rx: r1(r * 0.36), ry: r1(r * 0.2), fill: '#FFFFFF', opacity: 0.09, transform: `rotate(-30 ${r1(cx - r * 0.3)} ${r1(cy - r * 0.38)})` },
       },
-      ...(small ? [] : textureNodes(look, rand, cx, cy, r)),
+      {
+        tag: 'ellipse',
+        attrs: { cx: r1(cx - r * 0.38), cy: r1(cy - r * 0.44), rx: r1(r * 0.17), ry: r1(r * 0.08), fill: '#FFFFFF', opacity: 0.16, transform: `rotate(-30 ${r1(cx - r * 0.38)} ${r1(cy - r * 0.44)})` },
+      },
+      ...(small || low ? [] : textureNodes(look, rand, cx, cy, r)),
       ...toppingNodes(look, rand, cx, cy, r, scale),
     ],
   }
@@ -421,16 +483,17 @@ function badgeNodes(badges: readonly Badge[]): SvgNode[] {
 
 /** Dibujo completo de una ilustración, como árbol de nodos. */
 export function buildIllustration(look: CookieLook, options: IllustrationOptions = {}): SvgNode[] {
-  const { presentation = 'x1', gift = false, badges = [], bite = false, tile = SECOND, tileRadius = 28 } = options
+  const { presentation = 'x1', gift = false, badges = [], bite = false, tile = SECOND, tileRadius = 28, detail = 'full' } = options
   const nodes: SvgNode[] = []
   if (tile) nodes.push({ tag: 'rect', attrs: { width: 200, height: 200, rx: tileRadius, fill: tile }, part: 'tile' })
-  // Círculo de fondo: decoración plana de la marca (no con la mordida, que va en esa esquina).
-  if (!bite) nodes.push({ tag: 'circle', attrs: { cx: 160, cy: 40, r: 26, fill: '#FFFFFF', opacity: 0.35 }, part: 'deco' })
+  // Círculo de fondo: decoración plana del azulejo (no con la mordida, que va en esa esquina, ni sin
+  // azulejo: suelta sobre otro fondo sería una mancha).
+  if (!bite && tile) nodes.push({ tag: 'circle', attrs: { cx: 160, cy: 40, r: 26, fill: '#FFFFFF', opacity: 0.35 }, part: 'deco' })
 
   if (presentation === 'x1' && gift) {
     nodes.push(...giftNodes(look))
   } else if (presentation === 'x1') {
-    nodes.push(cookieNodes(look, 100, 100, 70, 0, 1))
+    nodes.push(cookieNodes(look, 100, 100, 70, 0, 1, true, detail === 'low'))
     if (bite) {
       // Mordida: dos círculos del color del fondo que muerden el borde (arriba a la derecha).
       nodes.push({ tag: 'circle', attrs: { cx: 158, cy: 52, r: 22, fill: tile ?? '#FFFBE9' }, part: 'bite' })

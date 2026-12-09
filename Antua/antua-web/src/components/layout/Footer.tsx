@@ -19,10 +19,10 @@ export function Footer() {
         <div className="max-w-sm">
           {/* Sobre el fondo de marca, el logo va en un solo color (el del texto del footer). */}
           <Logo variant="mono" />
+          {/* El eslogan, con la tipografía de acento (--font-accent, DESIGN.md §3). */}
+          <p className="mt-1 font-accent text-2xl leading-tight">Galletas caseras</p>
 
-          <p className="mt-4 text-surface/80 dark:text-dark-text-secondary">
-            Hechas para darte un gustito. Galletas caseras, horneadas en tandas chicas.
-          </p>
+          <p className="mt-4 text-surface/80 dark:text-dark-text-secondary">Hechas para darte un gustito, horneadas en tandas chicas.</p>
           <NewsletterForm />
         </div>
 

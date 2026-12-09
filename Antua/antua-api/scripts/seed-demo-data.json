@@ -31,7 +31,6 @@
       "slug": "demo-clasica-chips",
       "name": "Chips de chocolate",
       "tags": ["clasicas"],
-      "price": 130,
       "description": "Manteca, azúcar rubia y chips de chocolate semiamargo. Crocante en el borde y tierna en el centro.",
       "ingredients": "Harina de trigo, manteca, azúcar rubia, huevo, chocolate semiamargo, vainilla, sal",
       "allergens": "Gluten, lácteos, huevo, puede contener soja"
@@ -40,7 +39,6 @@
       "slug": "demo-doble-cacao",
       "name": "Cacao intenso",
       "tags": ["clasicas"],
-      "price": 150,
       "description": "Masa de cacao amargo con trozos de chocolate con leche. Para quien no tiene suficiente chocolate.",
       "ingredients": "Harina de trigo, cacao amargo, manteca, azúcar, huevo, chocolate con leche, sal",
       "allergens": "Gluten, lácteos, huevo, puede contener soja"
@@ -49,7 +47,6 @@
       "slug": "demo-almendra-naranja",
       "name": "Almendra y naranja",
       "tags": ["sin-gluten"],
-      "price": 160,
       "description": "Harina de almendras y ralladura de naranja, sin trigo. Se elabora en una línea separada.",
       "ingredients": "Harina de almendras, almidón de maíz, manteca, azúcar, huevo, ralladura de naranja",
       "allergens": "Frutos secos, lácteos, huevo"
@@ -58,7 +55,6 @@
       "slug": "demo-coco-limon",
       "name": "Coco y limón",
       "tags": ["sin-gluten"],
-      "price": 150,
       "description": "Coco rallado y limón, con harina de arroz. Fresca y apenas dulce.",
       "ingredients": "Harina de arroz, coco rallado, manteca, azúcar, huevo, jugo y ralladura de limón",
       "allergens": "Lácteos, huevo"
@@ -67,7 +63,6 @@
       "slug": "demo-avena-banana",
       "name": "Avena y banana",
       "tags": ["veganas"],
-      "price": 140,
       "description": "Avena, banana madura y nueces, sin ingredientes de origen animal.",
       "ingredients": "Avena, harina de trigo, banana, aceite de girasol, azúcar mascabo, nueces, canela",
       "allergens": "Gluten, frutos secos"
@@ -76,7 +71,6 @@
       "slug": "demo-mani-cacao",
       "name": "Maní y cacao",
       "tags": ["veganas"],
-      "price": 140,
       "description": "Pasta de maní y cacao, con bebida de avena en lugar de leche.",
       "ingredients": "Harina de trigo, pasta de maní, cacao, aceite de coco, azúcar, bebida de avena",
       "allergens": "Gluten, maní"
@@ -85,7 +79,6 @@
       "slug": "demo-vainilla-eritritol",
       "name": "Vainilla y canela",
       "tags": ["sin-azucar"],
-      "price": 150,
       "description": "Endulzada con eritritol y estevia. Masa de vainilla con un toque de canela.",
       "ingredients": "Harina de trigo, manteca, eritritol, estevia, huevo, vainilla, canela",
       "allergens": "Gluten, lácteos, huevo"
@@ -94,7 +87,6 @@
       "slug": "demo-datiles-nuez",
       "name": "Dátiles y nuez",
       "tags": ["sin-azucar", "veganas"],
-      "price": 160,
       "description": "Dulce solo por los dátiles. Con nueces tostadas y harina integral.",
       "ingredients": "Harina integral, dátiles, nueces, aceite de girasol, avena, canela",
       "allergens": "Gluten, frutos secos"
@@ -103,7 +95,6 @@
       "slug": "demo-calabaza-especias",
       "name": "Calabaza y especias",
       "tags": ["de-temporada"],
-      "price": 150,
       "description": "Puré de calabaza, canela, jengibre y clavo. Solo mientras haya calabaza de estación.",
       "ingredients": "Harina de trigo, puré de calabaza, manteca, azúcar mascabo, huevo, especias",
       "allergens": "Gluten, lácteos, huevo"
@@ -112,7 +103,6 @@
       "slug": "demo-frutilla-blanco",
       "name": "Frutilla y chocolate blanco",
       "tags": ["de-temporada"],
-      "price": 160,
       "description": "Frutillas deshidratadas y chocolate blanco. Edición de primavera.",
       "ingredients": "Harina de trigo, manteca, azúcar, huevo, frutillas deshidratadas, chocolate blanco",
       "allergens": "Gluten, lácteos, huevo, puede contener soja"
@@ -121,7 +111,14 @@
       "slug": "demo-caja-surtida",
       "name": "Caja surtida",
       "tags": ["packs", "clasicas"],
-      "price": 140,
+      "pricing": {
+        "pack_of": [
+          "demo-clasica-chips",
+          "demo-doble-cacao",
+          "demo-frutilla-blanco",
+          "demo-calabaza-especias"
+        ]
+      },
       "description": "Una selección de la casa en caja de regalo, con una tarjeta para escribir un mensaje.",
       "ingredients": "Según las galletas de la caja: ver cada producto",
       "allergens": "Gluten, lácteos, huevo, frutos secos, maní"
@@ -130,7 +127,9 @@
       "slug": "demo-caja-sin-gluten",
       "name": "Caja sin gluten",
       "tags": ["packs", "sin-gluten"],
-      "price": 160,
+      "pricing": {
+        "pack_of": ["demo-almendra-naranja", "demo-coco-limon"]
+      },
       "description": "Las galletas sin gluten de la casa, en una caja cerrada en la línea sin trigo.",
       "ingredients": "Según las galletas de la caja: ver cada producto",
       "allergens": "Frutos secos, lácteos, huevo"

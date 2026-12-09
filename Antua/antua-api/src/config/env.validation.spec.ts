@@ -11,6 +11,7 @@ import {
   parseJwtSecret,
   parsePaymentsConfig,
   parseShippingEtaDays,
+  parseShippingFreeFrom,
   parseShippingFlatRate,
 } from './env.validation';
 
@@ -38,6 +39,14 @@ describe('validación del entorno', () => {
     expect(parseJwtExpiresIn('7d')).toBe('7d');
     expect(() => parseJwtExpiresIn(undefined)).toThrow('JWT_EXPIRES_IN');
     expect(() => parseJwtExpiresIn('nunca')).toThrow('JWT_EXPIRES_IN');
+  });
+
+  it('SHIPPING_FREE_FROM: opcional; si está, un monto mayor a 0', () => {
+    expect(parseShippingFreeFrom(undefined)).toBeNull();
+    expect(parseShippingFreeFrom('  ')).toBeNull();
+    expect(parseShippingFreeFrom('2000')).toBe(2000);
+    expect(() => parseShippingFreeFrom('0')).toThrow('SHIPPING_FREE_FROM');
+    expect(() => parseShippingFreeFrom('gratis')).toThrow('mayor a 0');
   });
 
   it('SHIPPING_ETA_DAYS es opcional, pero si se define tiene que ser válida', () => {

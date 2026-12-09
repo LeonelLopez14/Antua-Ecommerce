@@ -1,11 +1,12 @@
 /**
- * Línea de tiempo del paquete de la Home: dado el progreso del scroll (0 a 1), devuelve el estado de
- * cada pieza. Es una función pura (sin Three.js ni DOM):
+ * Línea de tiempo del paquete de la Home: dado el progreso del scroll (0 a 1), devuelve el estado del
+ * paquete, la cámara y los textos. Es una función pura (sin Three.js ni DOM):
  * - la escena 3D la lee en cada cuadro (useFrame), sin estado de React por cuadro;
  * - el estado depende SOLO del progreso, así que subir con el scroll desanda la animación;
  * - se prueba sin WebGL (packageTimeline.test.ts).
  *
- * Los tramos (en fracciones del recorrido) se ajustan en PACKAGE_STAGES. Guía: docs/guia-paquete-3d.md.
+ * Las galletas tienen su propia coreografía pura (cookieChoreography.ts). Los tramos se ajustan en
+ * PACKAGE_STAGES. Guía: docs/guia-paquete-3d.md.
  */
 
 export interface Stage {
@@ -21,11 +22,13 @@ export const PACKAGE_STAGES = {
   tear: { start: 0.08, end: 0.3 },
   /** La franja superior se despega, se curva hacia afuera y se va. */
   peel: { start: 0.22, end: 0.42 },
-  /** Las galletas salen por la abertura y se acomodan en abanico. */
+  /** La boca se abre: las paredes se separan hacia afuera (lugar para que salgan las galletas). */
+  open: { start: 0.2, end: 0.4 },
+  /** Las galletas suben por la abertura y se acomodan (tramos por capa en cookieChoreography.ts). */
   emerge: { start: 0.36, end: 0.66 },
-  /** El paquete baja y se desvanece. */
-  dropPackage: { start: 0.5, end: 0.72 },
-  /** La cámara se acerca a la galleta protagonista. */
+  /** El paquete baja y se desvanece, cuando ya salió la última galleta. */
+  dropPackage: { start: 0.6, end: 0.78 },
+  /** La cámara se acerca a la galleta del centro. */
   zoom: { start: 0.64, end: 0.92 },
   /** Texto de presentación y botones. */
   finale: { start: 0.86, end: 1 },
@@ -44,36 +47,15 @@ const lerp3 = (a: readonly number[], b: readonly number[], t: number): [number, 
   lerp(a[2] ?? 0, b[2] ?? 0, t),
 ]
 
-export interface CookieSlot {
-  /** Posición final en el abanico, sobre el paquete. */
-  target: [number, number, number]
-  /** Giro final (radianes, eje y) y escala final. */
-  spin: number
-  scale: number
-}
+/** Lugar de la galleta del centro del carrusel: adonde mira la cámara al final. */
+export const CAROUSEL_CENTER: readonly [number, number, number] = [0, 1.45, 0.35]
 
-/**
- * Galletas que salen del paquete: en abanico sobre la abertura. La del centro es la protagonista.
- * `spread`: distancia horizontal de las de los extremos al centro (unidades de escena).
- */
-export function fanSlots(count: number, spread = 1.55): CookieSlot[] {
-  const half = (count - 1) / 2
-  return Array.from({ length: count }, (_, i) => {
-    const k = half === 0 ? 0 : (i - half) / half // -1 … 1
-    const center = i === Math.round(half)
-    return {
-      target: [k * spread, 1.45 - Math.abs(k) * 0.45, center ? 0.35 : -0.15 - Math.abs(k) * 0.2],
-      spin: k * 0.5,
-      scale: center ? 0.62 : 0.42,
-    }
-  })
-}
-
-/** Cámara: posición y campo de visión al principio y al final (sobre la protagonista). */
+/** Cámara: posición y campo de visión al principio y al final (sobre la galleta del centro). */
 export const CAMERA = {
   from: { position: [0, 0.35, 7.2] as const, fov: 34 },
-  to: { position: [0, 1.5, 3.3] as const, fov: 30 },
-  /** Hacia dónde mira: del centro del paquete a la protagonista. */
+  // Lo bastante lejos para ver a la del centro y a sus dos vecinas (el carrusel del selector).
+  to: { position: [0, 1.5, 5] as const, fov: 32 },
+  /** Hacia dónde mira: del centro del paquete a la galleta del centro. */
   lookFrom: [0, 0.1, 0] as const,
 }
 
@@ -82,13 +64,13 @@ export interface PackageFrame {
   tear: number
   /** Despegue de la franja (0 pegada, 1 ya se fue). */
   peel: number
+  /** Apertura de la boca (0 cerrada, 1 abierta del todo). */
+  open: number
   /** Paquete: desplazamiento vertical y opacidad. */
   packageY: number
   packageOpacity: number
   /** Inclinación hacia la cámara (radianes): deja ver la boca abierta mientras salen las galletas. */
   tilt: number
-  /** Salida de cada galleta (0 adentro, 1 en su lugar del abanico), con un leve escalonado. */
-  cookies: number[]
   camera: { position: [number, number, number]; fov: number; lookAt: [number, number, number] }
   /** Opacidad de las capas de texto HTML (ver textLayers). */
   intro: number
@@ -109,24 +91,22 @@ export function textLayers(progress: number): { intro: number; middle: number; f
   }
 }
 
-/** Estado de la escena para un progreso del scroll. */
-export function packageFrame(progress: number, cookieCount: number, slots = fanSlots(cookieCount)): PackageFrame {
-  const p = clamp01(progress)
+/**
+ * Estado del paquete, la cámara y los textos para un progreso del scroll. Con progreso 0: sellado
+ * (sin rasgado, sin despegue, sin apertura), entero y quieto en su lugar.
+ */
+export function packageFrame(progress: number): PackageFrame {
+  const p = clamp01(Number.isFinite(progress) ? progress : 0)
   const S = PACKAGE_STAGES
-  const emerge = within(S.emerge, p)
   const zoom = easeInOutCubic(within(S.zoom, p))
-  const center = slots[Math.round((cookieCount - 1) / 2)]?.target ?? [0, 1.45, 0.35]
+  const center = CAROUSEL_CENTER
   return {
     tear: easeInOutCubic(within(S.tear, p)),
     peel: easeOutCubic(within(S.peel, p)),
+    open: easeInOutCubic(within(S.open, p)),
     packageY: -2.4 * easeInOutCubic(within(S.dropPackage, p)),
     packageOpacity: 1 - smoothstep(within(S.dropPackage, p)),
     tilt: 0.42 * easeInOutCubic(within({ start: S.tear.end - 0.06, end: S.emerge.start + 0.04 }, p)),
-    // Escalonado: cada galleta arranca un poco después que la anterior.
-    cookies: Array.from({ length: cookieCount }, (_, i) => {
-      const delay = (i / Math.max(1, cookieCount)) * 0.35
-      return easeOutCubic(clamp01((emerge - delay) / (1 - 0.35)))
-    }),
     camera: {
       position: lerp3(CAMERA.from.position, [center[0], center[1] + 0.05, CAMERA.to.position[2]], zoom),
       fov: lerp(CAMERA.from.fov, CAMERA.to.fov, zoom),
@@ -134,12 +114,4 @@ export function packageFrame(progress: number, cookieCount: number, slots = fanS
     },
     ...textLayers(p),
   }
-}
-
-/** Posición de una galleta: sube desde adentro del paquete hasta su lugar, con un arco. */
-export function cookiePosition(slot: CookieSlot, t: number): [number, number, number] {
-  const start: [number, number, number] = [slot.target[0] * 0.15, 0.25, 0]
-  const [x, y, z] = lerp3(start, slot.target, t)
-  // Arco: sube un poco más en la mitad del recorrido.
-  return [x, y + Math.sin(Math.PI * t) * 0.35, z]
 }

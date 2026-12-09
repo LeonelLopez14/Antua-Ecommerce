@@ -77,6 +77,7 @@ Los ratios de esta tabla salen de `node qa/contrast.ts` (fórmula de WCAG, con c
 ## 3. Typography Rules
 
 - **Títulos:** Playfair Display (serif, artesanal). **Texto:** Lato (sans-serif, legible). [D]
+- **Acento manuscrito (desde la Fase 19):** Caveat 700, token `--font-accent` (clase `font-accent`). Es **solo** para el eslogan "Galletas caseras" y pequeños acentos de marca: bienvenida de la Home, footer, imagen para redes y el sticker del paquete 3D. Nunca para párrafos, botones ni precios. En tamaños chicos va a 1,25 rem como mínimo (a 0,875 rem no se lee). [P]
 - Íconos: Lucide. [D]
 
 Los tamaños y pesos no están definidos por el diseño. Escala propuesta: [P]
@@ -92,7 +93,9 @@ Los tamaños y pesos no están definidos por el diseño. Escala propuesta: [P]
 | Badge / chip | Lato | 0.75rem | 700 | 1 |
 | Botón | Lato | 1rem | 700 | 1 |
 
-Las dos familias están en Google Fonts. Cargar solo los pesos usados.
+Las tres familias se sirven desde el sitio (`@fontsource`, OFL), solo con los pesos que se usan.
+- **Caveat se carga diferida:** pesa 50 kB y no es crítica. No está en el CSS; la registra `src/lib/accentFont.ts` (API FontFace) 2 s después de la carga, y el paquete 3D la pide antes si la necesita. Hasta entonces el token usa la cursiva del sistema.
+- **No usarla donde un cambio de fuente mueva el diseño:** el eslogan va en su propia línea.
 
 ## 4. Component Stylings
 
@@ -123,7 +126,7 @@ Las dos familias están en Google Fonts. Cargar solo los pesos usados.
 - Fondo `#2E2D2C`, links, redes sociales, newsletter. **Conflicto a decidir:** la paleta lista "Footer" dentro de Superficies (`#F7F5FF`), pero el wireframe de Home lo dibuja oscuro. Este archivo sigue el wireframe. Texto sobre él en `#F7F5FF` (12,74:1). [P]
 
 ### Home [W]
-- **Hero (desde la Fase 18):** un paquete de Antua en 3D que se rasga con el scroll. Las galletas salen en abanico y la cámara termina en la galleta protagonista. El texto va a la izquierda en escritorio y arriba en teléfonos (la escena, a la derecha o debajo) y cambia en tres capas: bienvenida con el h1 y los CTA, "Mirá lo que hay adentro." y "Una para cada antojo." con los CTA. Usa GSAP ScrollTrigger con `pin` y `scrub` en una sola sección. Detalle en `docs/guia-paquete-3d.md`; reglas de movimiento en la sección 10.
+- **Hero (desde la Fase 18; bolsa transparente y selector desde la Fase 19):** un paquete de Antua en 3D que se rasga con el scroll. Las galletas salen en abanico y la cámara termina en la galleta protagonista. El texto va a la izquierda en escritorio y arriba en teléfonos (la escena, a la derecha o debajo) y cambia en tres capas: bienvenida con el h1 y los CTA, "Mirá lo que hay adentro." y "Una para cada antojo." con los CTA. Usa GSAP ScrollTrigger con `pin` y `scrub` en una sola sección. Detalle en `docs/guia-paquete-3d.md`; reglas de movimiento en la sección 10.
 - **Packs:** después del hero, "Elegí cuántas querés" con el carrusel de packs (estático, scroll horizontal nativo).
 - **Categorías rápidas:** franja `accent-secondary` con chips (Clásicas, Sin gluten, Veganas, Sin azúcar, Packs).
 - **Destacados / bestsellers:** grilla de cards sobre `surface`.
@@ -299,6 +302,24 @@ Por defecto `dark:` sigue la preferencia del sistema. Para un toggle manual, def
 - **Se usan en:** cards, ficha, carrito, checkout, correos, estados vacíos, 404 y panel.
 - **Archivos generados:** `pnpm assets:ilustraciones` regenera `public/ilustraciones/` y las de los correos. En desarrollo, `/dev/ilustraciones` muestra todas juntas para revisarlas.
 
+### Paquete y sticker (Fase 19)
+- **Bolsa de plástico transparente:** se ven las galletas apiladas adentro, con sellos más lechosos, reflejos suaves y arrugas finas.
+  - **En claro:** fondo de escena crema (el de la página) y sombra de apoyo.
+  - **En oscuro:** más reflejo y luz de contorno.
+- **Logo como sticker:** galleta mordida, "Antua" y "Galletas caseras" impresos sobre el plástico, sin caja de fondo, con un contorno crema (halo) y una sombra suave.
+  - Letras en `text-main`. El halo es crema (`#FFF8E7` en claro, `#F5E6C4` en oscuro).
+  - El contorno se configura en `packageConfig.sticker`.
+- **Póster y composición estática:** usan el mismo lenguaje en SVG (`PackageArt`).
+
+### Selector de galletas (Fase 19)
+- **Dónde aparece:** al final de la animación, junto a la galleta protagonista, para recorrer todos los diseños.
+- **Controles:**
+  - anterior y siguiente;
+  - miniaturas redondas en un `radiogroup`: la elegida va con borde `accent-main` y un poco más grande;
+  - el nombre (Playfair), una oración de descripción, "Desde $ …" en `accent-main` y "Ver esta galleta" (botón secundario).
+- **Gestos y teclado:** se puede arrastrar en horizontal sobre la galleta, pero siempre hay botones y teclado. La galleta elegida se anuncia en una región `aria-live`.
+- **Sin WebGL o con movimiento reducido:** el mismo selector, con la ilustración como imagen principal.
+
 ### Movimiento con el scroll
 - **El scroll lo maneja la persona:** pin y scrub, nunca saltos automáticos ni scroll secuestrado. Todo es reversible: subir desanda la animación.
 - **Duración:** el recorrido fijo dura como máximo 3–4 pantallas (hoy 320 % en escritorio y 240 % en teléfonos).
@@ -312,6 +333,8 @@ Por defecto `dark:` sigue la preferencia del sistema. Para un toggle manual, def
   - El 3D se carga diferido y nunca en el JS inicial. Mientras tanto, un póster del mismo tamaño evita saltos de diseño.
   - Se pausa fuera de pantalla y con la pestaña oculta.
   - En teléfonos usa menos objetos y `dpr` 1.
+  - Si los cuadros no alcanzan, la escena baja sola a la versión liviana (Fase 19).
+- **Cambio de galleta (selector):** dura menos de 700 ms (hoy 550 ms). La que sale gira y se achica; la nueva entra desde el lado contrario. Con movimiento reducido, el cambio es instantáneo.
 
 ## 11. Reglas de interfaz web (Vercel Web Interface Guidelines) [V]
 

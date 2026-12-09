@@ -80,6 +80,7 @@ const ogHtml = () => `
 <style>
 ${fontFace('Playfair Display', 'playfair-display/files/playfair-display-latin-700-normal.woff2', 700)}
 ${fontFace('Lato', 'lato/files/lato-latin-400-normal.woff2', 400)}
+${fontFace('Caveat', 'caveat/files/caveat-latin-700-normal.woff2', 700)}
 </style>
 <div style="width:1200px;height:630px;box-sizing:border-box;background:${BG};display:flex;align-items:center;gap:56px;padding:0 96px;font-family:Lato,sans-serif;color:${TEXT};position:relative;overflow:hidden">
   <div style="position:absolute;right:-120px;top:-120px;width:460px;height:460px;border-radius:50%;background:${SURFACE}"></div>
@@ -87,7 +88,7 @@ ${fontFace('Lato', 'lato/files/lato-latin-400-normal.woff2', 400)}
   <div style="position:relative">${logoMarkSvg(LOGO_PALETTES.light, { size: 300 })}</div>
   <div style="position:relative">
     <div style="font-family:'Playfair Display',serif;font-weight:700;font-size:150px;line-height:1">Antua</div>
-    <div style="margin-top:24px;font-size:38px;color:${ACCENT}">Galletas caseras</div>
+    <div style="margin-top:18px;font-family:Caveat,cursive;font-weight:700;font-size:62px;line-height:1;color:${ACCENT}">Galletas caseras</div>
     <div style="margin-top:10px;font-size:30px;opacity:.85">Hechas para darte un gustito.</div>
   </div>
 </div>`

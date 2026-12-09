@@ -12,12 +12,12 @@ const product: Product = {
   ingredients: '',
   allergens: '',
   nutritionInfo: null,
-  basePrice: 2400,
+  basePrice: 150,
   isActive: true,
-  fromPrice: 2400,
+  fromPrice: 150,
   variants: [
-    { id: 3, name: 'x1', price: 2400, stock: 40, sku: 'A1' },
-    { id: 2, name: 'x6', price: 12960, stock: 15, sku: 'A6' },
+    { id: 3, name: 'x1', price: 150, stock: 40, sku: 'A1' },
+    { id: 2, name: 'x6', price: 840, stock: 15, sku: 'A6' },
   ],
   images: [],
   tags: [{ id: 1, name: 'Clásicas', slug: 'clasicas' }],
@@ -39,7 +39,7 @@ describe('ProductCard', () => {
   it('muestra "Desde" y el precio en pesos cuando hay varias variantes', () => {
     renderCard(product)
     const price = screen.getByText(/Desde/).parentElement
-    expect(price?.textContent?.replace(/\s/g, ' ')).toMatch(/Desde\s+\$\s?2\.400/)
+    expect(price?.textContent?.replace(/\s/g, ' ')).toMatch(/Desde\s+\$\s?150/)
   })
 
   it('sin varias variantes no dice "Desde"', () => {

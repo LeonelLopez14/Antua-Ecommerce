@@ -51,7 +51,8 @@ describe('POST /orders', () => {
 
     const body = res.body as { order: { subtotal: number; total: number } };
     expect(body.order.subtotal).toBe(2000);
-    expect(body.order.total).toBe(3500);
+    // 2000 + envío de 250 (setup-env.ts).
+    expect(body.order.total).toBe(2250);
   });
 
   describe('si el precio cambió después de agregarlo', () => {

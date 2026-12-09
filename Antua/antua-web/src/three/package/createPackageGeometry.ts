@@ -3,24 +3,50 @@ import { createNoise2D } from '../cookie/noise'
 import type { PackageConfig } from './packageConfig'
 
 /**
- * Geometría procedural del paquete (sin modelos externos): una "almohada" de papel con sellos
+ * Geometría procedural del paquete (sin modelos externos): una "almohada" de plástico con sellos
  * plegados arriba y abajo.
  *
- * Se arma como DOS mallas que comparten una costura dentada (la línea de rasgado):
+ * Se arma con TRES mallas:
+ * - `whole`: el paquete entero, sellado y sin costura. Es la que se ve mientras no hay rasgado (Fase
+ *   20: con dos mallas transparentes, la costura dentada se veía con el scroll en 0).
  * - `body`: frente y dorso desde el sello de abajo hasta la línea de rasgado;
  * - `strip`: la franja de arriba, desde la línea hasta el sello superior.
- * Antes de rasgar se ven continuas; al rasgar, la franja se deforma y se va (PackageModel.tsx).
+ * Cuerpo y franja comparten la costura; al rasgar, la franja se deforma y se va y la boca del cuerpo
+ * se abre (packageTear.ts).
  *
- * Cada malla tiene dos grupos de material: 0 = frente (con la etiqueta), 1 = dorso y sellos.
+ * Cada malla tiene dos grupos de material: 0 = frente (con el sticker), 1 = dorso.
  */
 export interface PackageGeometry {
+  whole: BufferGeometry
   body: BufferGeometry
   strip: BufferGeometry
-  /** Altura de la línea de rasgado en cada x (para la tapa oscura del interior). */
+  /** Altura de la línea de rasgado en cada x. */
   tearLine: (x: number) => number
 }
 
-export function createPackageGeometry(c: PackageConfig): PackageGeometry {
+/**
+ * Formas del paquete como funciones puras (sin Three.js): las usan la geometría, la deformación de la
+ * boca y los tests geométricos de la coreografía (que las galletas no atraviesen las paredes).
+ */
+export interface PackageShape {
+  halfW: number
+  halfH: number
+  /** Donde empiezan los sellos (arriba; abajo es el opuesto). */
+  pillowTop: number
+  /** Línea de rasgado (borde dentado) en cada x. */
+  tearLine: (x: number) => number
+  /** El punto más alto del borde dentado: por encima, una galleta ya salió. */
+  edgeTop: number
+  /** Medio espesor de la almohada cerrada en (x, y). */
+  thickness: (x: number, y: number) => number
+  /** Cuánto se separa cada pared al abrirse la boca (open de 0 a 1), en (x, y). */
+  flare: (x: number, y: number, open: number) => number
+}
+
+/** Cuánto se abre cada pared en el borde de la boca, y desde qué altura empieza a abrirse. */
+export const MOUTH = { flare: 0.32, from: 0.2 } as const
+
+export function packageShape(c: PackageConfig): PackageShape {
   const noise = createNoise2D(c.seed)
   const halfW = c.width / 2
   const halfH = c.height / 2
@@ -36,13 +62,40 @@ export function createPackageGeometry(c: PackageConfig): PackageGeometry {
 
   /** Medio espesor en (x, y): 0 en los costados y en los sellos, máximo en el centro. */
   const thickness = (x: number, y: number) => {
-    if (y >= pillowTop || y <= pillowBottom) return 0.006 // sello: papel aplastado
+    if (y >= pillowTop || y <= pillowBottom) return 0.006 // sello: film aplastado
     const u = x / halfW
     const v = y / pillowTop
     const shape = Math.sqrt(Math.max(0, 1 - u * u)) * Math.sqrt(Math.max(0, 1 - v ** 6))
     const wrinkle = noise(x * 2.6, y * 3.4) * c.wrinkles * shape
     return c.depth * shape + wrinkle
   }
+
+  /**
+   * Apertura de la boca: desde MOUTH.from hasta la línea de rasgado, cada pared se separa hacia afuera
+   * (más arriba, más), y nada en los costados (el paquete sigue sellado por los lados).
+   */
+  const flare = (x: number, y: number, open: number) => {
+    if (open <= 0 || y <= MOUTH.from) return 0
+    const top = tearLine(x)
+    const w = Math.min(1, (y - MOUTH.from) / Math.max(1e-6, top - MOUTH.from))
+    const u = x / halfW
+    return open * MOUTH.flare * w * w * Math.sqrt(Math.max(0, 1 - u * u))
+  }
+
+  return {
+    halfW,
+    halfH,
+    pillowTop,
+    tearLine,
+    edgeTop: c.tearY + c.tearJitter * 0.5 + c.tearJitter * 0.6,
+    thickness,
+    flare,
+  }
+}
+
+export function createPackageGeometry(c: PackageConfig): PackageGeometry {
+  const { halfW, halfH, pillowTop, tearLine, thickness } = packageShape(c)
+  const pillowBottom = -pillowTop
 
   /** Pliegues del sello: crestas verticales finas. */
   const crimp = (x: number, y: number) =>
@@ -105,9 +158,12 @@ export function createPackageGeometry(c: PackageConfig): PackageGeometry {
   /** Borde inferior del sello de abajo, también dentado (el corte de fábrica). */
   const bottomEdge = (x: number) => -halfH + Math.abs(((x * 9) % 1) - 0.5) * 0.04
 
+  const topEdge = (x: number) => halfH - Math.abs(((x * 9) % 1) - 0.5) * 0.04
+  const stripRows = Math.max(4, Math.round(c.rows / 3))
   return {
+    whole: piece(bottomEdge, topEdge, c.rows + stripRows),
     body: piece(bottomEdge, tearLine, c.rows),
-    strip: piece(tearLine, (x) => halfH - Math.abs(((x * 9) % 1) - 0.5) * 0.04, Math.max(4, Math.round(c.rows / 3))),
+    strip: piece(tearLine, topEdge, stripRows),
     tearLine,
   }
 }

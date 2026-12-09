@@ -19,7 +19,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Productos y precios',
     body: (
       <p>
-        Los precios se muestran en pesos uruguayos (UYU). El precio que se aplica a tu pedido es el que confirmás antes de crearlo. Si el precio cambia
+        Los precios se muestran en pesos uruguayos (UYU) e incluyen IVA. El precio que se aplica a tu pedido es el que confirmás antes de crearlo. Si el precio cambia
         mientras comprás, te lo avisamos y te pedimos que lo confirmes de nuevo.
       </p>
     ),
@@ -40,7 +40,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Envíos',
     body: (
       <p>
-        El envío tiene un costo fijo informado antes de confirmar el pedido. Los plazos son estimados y pueden variar. Es tu responsabilidad ingresar una
+        El envío tiene un costo fijo informado antes de confirmar el pedido, y es gratis a partir del monto que indica el carrito. Los plazos son estimados y pueden variar. Es tu responsabilidad ingresar una
         dirección correcta.
       </p>
     ),

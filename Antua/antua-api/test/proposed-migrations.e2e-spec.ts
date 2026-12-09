@@ -2,8 +2,15 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { OrdersIndexes1794900000000 } from 'src/database/proposed/1794900000000-OrdersIndexes';
 import { ProductsUpdatedAt1795000000000 } from 'src/database/proposed/1795000000000-ProductsUpdatedAt';
-import { Product } from 'src/products/entities/product.entity';
 import {
+  REPRICE_DATA,
+  RepriceCatalogUruguay1795100000000,
+} from 'src/database/proposed/1795100000000-RepriceCatalogUruguay';
+import { Product } from 'src/products/entities/product.entity';
+import { ProductImage } from 'src/products/entities/product-image.entity';
+import { ProductVariant } from 'src/products/entities/product-variant.entity';
+import {
+  createCoupon,
   createProduct,
   createTestApp,
   resetDatabase,
@@ -135,5 +142,102 @@ describe('migraciones propuestas (solo en antua_test)', () => {
     // Incluye el índice de la FK de userId, que MySQL borra al crear el compuesto.
     await run((r) => new OrdersIndexes1794900000000().down(r));
     expect(await allIndexes()).toEqual(original);
+  });
+
+  it('RepriceCatalogUruguay: up reprecia sin pisar lo editado y quita las imágenes de relleno; down lo revierte', async () => {
+    // Un producto del seed con los precios anteriores y sus tres imágenes de relleno.
+    const product = await db.getRepository(Product).save({
+      name: 'Clásica con chips',
+      slug: 'seed-clasica-chips',
+      ingredients: 'Harina, manteca',
+      allergens: 'Gluten',
+      description: 'De prueba',
+      base_price: 2400,
+      is_active: true,
+    });
+    const variants = db.getRepository(ProductVariant);
+    for (const [sku, price] of [
+      ['SEED-seed-clasica-chips-x1', 2400],
+      ['SEED-seed-clasica-chips-x6', 12960],
+      // Editado desde el panel: no tiene el precio del seed y no se toca.
+      ['SEED-seed-clasica-chips-x12', 23000],
+    ] as const) {
+      await variants.save({
+        name: sku.slice(-3),
+        sku,
+        price,
+        stock: 5,
+        is_active: true,
+        product,
+      });
+    }
+    const images = db.getRepository(ProductImage);
+    for (const image of REPRICE_DATA.PLACEHOLDER_IMAGES) {
+      await images.save({
+        ...image,
+        is_primary: image.sort_order === 1,
+        product,
+      });
+    }
+    // Una foto real (con archivo): nunca se borra.
+    await images.save({
+      url: '/uploads/products/real.webp',
+      file_name: 'real.webp',
+      sort_order: 4,
+      is_primary: false,
+      product,
+    });
+    await createCoupon(db, 'SEED10', {
+      discount_type: 'percentage',
+      discount_value: 10,
+      min_order_amount: 5000,
+    });
+    await createCoupon(db, 'SEEDFIJO', { discount_value: 1000 });
+
+    const snapshot = async () => ({
+      base: Number(
+        (await db.getRepository(Product).findOneByOrFail({ id: product.id }))
+          .base_price,
+      ),
+      prices: (
+        await variants.find({
+          where: { product: { id: product.id } },
+          order: { sku: 'ASC' },
+        })
+      ).map((v) => [v.sku, Number(v.price)]),
+      images: (
+        await images.find({
+          where: { product: { id: product.id } },
+          order: { sort_order: 'ASC' },
+        })
+      ).map((i) => [i.sort_order, i.is_primary, i.file_name]),
+      coupons: (
+        await db.query<{ code: string; min: string | null; value: string }[]>(
+          "SELECT code, min_order_amount AS min, discount_value AS value FROM coupons WHERE code IN ('SEED10','SEEDFIJO') ORDER BY code",
+        )
+      ).map((c) => [c.code, Number(c.min ?? 0), Number(c.value)]),
+    });
+    const before = await snapshot();
+
+    await run((r) => new RepriceCatalogUruguay1795100000000().up(r));
+    expect(await snapshot()).toEqual({
+      base: 150,
+      prices: [
+        ['SEED-seed-clasica-chips-x1', 150],
+        ['SEED-seed-clasica-chips-x12', 23000],
+        ['SEED-seed-clasica-chips-x6', 840],
+      ],
+      images: [[4, false, 'real.webp']],
+      coupons: [
+        ['SEED10', 1500, 10],
+        ['SEEDFIJO', 0, 100],
+      ],
+    });
+    // Aplicarla dos veces no cambia nada (cada UPDATE exige el valor anterior).
+    await run((r) => new RepriceCatalogUruguay1795100000000().up(r));
+    expect((await snapshot()).base).toBe(150);
+
+    await run((r) => new RepriceCatalogUruguay1795100000000().down(r));
+    expect(await snapshot()).toEqual(before);
   });
 });

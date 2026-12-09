@@ -59,6 +59,12 @@
 }
 
 /*
+  Caveat (manuscrita, OFL): SOLO para el eslogan "Galletas caseras" y pequeños acentos de marca
+  (token --font-accent, DESIGN.md §3). No se declara acá a propósito: pesa 50 kB y el navegador la
+  bajaría con la carga inicial. La registra src/lib/accentFont.ts cuando la página ya cargó; hasta
+  entonces el token usa la cursiva del sistema.
+*/
+/*
   Modo oscuro: sigue la preferencia del sistema por defecto.
   Override manual: clase .dark o .light en <html> (DESIGN.md §9).
 */
@@ -101,6 +107,8 @@
 
   --font-display: "Playfair Display", "Playfair Display Fallback", ui-serif, Georgia, serif;
   --font-sans: "Lato", "Lato Fallback", ui-sans-serif, system-ui, sans-serif;
+  /* Acento manuscrito: solo el eslogan "Galletas caseras" y acentos de marca chicos. */
+  --font-accent: "Caveat", "Segoe Print", "Bradley Hand", cursive;
 
   /* Radios */
   --radius-card: 20px;

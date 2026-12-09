@@ -51,6 +51,8 @@ interface SeedData {
     variants: { name: string; price: string; sku: string; stock: number }[];
     images: { url: string; sort_order: number }[];
     tags: string[];
+    /** Rasgos de precio (src/products/pricing.ts). El test de los seeds verifica los precios. */
+    pricing?: { traits?: string[]; pack_of?: string[] };
   }[];
   reviews: {
     product: string;
@@ -176,7 +178,8 @@ async function main() {
         code: 'SEED10',
         discount_type: 'percentage',
         discount_value: 10,
-        min_order_amount: 5000,
+        // Escala de precios de la Fase 19 (unas 10 galletas sueltas).
+        min_order_amount: 1500,
         ...validity,
       },
     );
@@ -186,7 +189,7 @@ async function main() {
       {
         code: 'SEEDFIJO',
         discount_type: 'fixed',
-        discount_value: 1000,
+        discount_value: 100,
         ...validity,
       },
     );

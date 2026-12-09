@@ -19,6 +19,8 @@ export type PaymentsConfig = {
 
 export interface ValidatedEnv extends Record<string, unknown> {
   SHIPPING_FLAT_RATE: number;
+  /** Envío gratis desde este monto (subtotal menos descuento). null: siempre se cobra. */
+  SHIPPING_FREE_FROM: number | null;
   SHIPPING_ETA_DAYS: number | null;
   FRONTEND_URL: string;
   /** URL pública del sitio: arma los enlaces de los correos. Igual a FRONTEND_URL si no se define. */
@@ -57,7 +59,22 @@ export function parseShippingFlatRate(raw: unknown): number {
     throw new Error(
       `SHIPPING_FLAT_RATE es obligatoria y tiene que ser un número mayor o igual a 0 (recibido: ${
         raw === undefined ? 'nada' : JSON.stringify(raw)
-      }). Definila en antua-api/.env, por ejemplo: SHIPPING_FLAT_RATE=1500`,
+      }). Definila en antua-api/.env, por ejemplo: SHIPPING_FLAT_RATE=250`,
+    );
+  }
+
+  return amount;
+}
+
+/** Opcional: sin definir, el envío se cobra siempre. Definida, un monto mayor a 0 (en pesos). */
+export function parseShippingFreeFrom(raw: unknown): number | null {
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  if (text === '') return null;
+  const amount = Number(text);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error(
+      `SHIPPING_FREE_FROM tiene que ser un monto mayor a 0 (recibido: ${JSON.stringify(raw)}). Dejala vacía si el envío se cobra siempre, por ejemplo: SHIPPING_FREE_FROM=2000`,
     );
   }
 
@@ -419,6 +436,7 @@ export function validateEnv(config: Record<string, unknown>): ValidatedEnv {
   return {
     ...config,
     SHIPPING_FLAT_RATE: parseShippingFlatRate(config.SHIPPING_FLAT_RATE),
+    SHIPPING_FREE_FROM: parseShippingFreeFrom(config.SHIPPING_FREE_FROM),
     SHIPPING_ETA_DAYS: parseShippingEtaDays(config.SHIPPING_ETA_DAYS),
     FRONTEND_URL: parseFrontendUrl(siteUrlOf(config)),
     PUBLIC_URL: parseFrontendUrl(siteUrlOf(config)),

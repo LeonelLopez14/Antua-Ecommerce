@@ -72,6 +72,7 @@ function normalize(data: unknown, endpoint: string): CartSnapshot {
       discount: summary.discount,
       shipping: typeof summary.shipping === 'number' ? summary.shipping : null,
       total: summary.total,
+      freeShippingFrom: typeof summary.freeShippingFrom === 'number' ? summary.freeShippingFrom : null,
       shippingEtaDays: typeof summary.shippingEtaDays === 'number' ? summary.shippingEtaDays : null,
     },
     warnings: Array.isArray(data.warnings) ? data.warnings.filter(isCartWarning) : [],

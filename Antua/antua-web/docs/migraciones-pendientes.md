@@ -1,11 +1,12 @@
 # Migraciones pendientes
 
-Hay dos migraciones propuestas. Ninguna está aplicada en ninguna base real. Viven en `antua-api/src/database/proposed/`, fuera de `migrations/`, así que `migration:run` no las ve. **Las aplicás vos**, después de leerlas.
+Hay tres migraciones propuestas. Ninguna está aplicada en ninguna base real. Viven en `antua-api/src/database/proposed/`, fuera de `migrations/`, así que `migration:run` no las ve. **Las aplicás vos**, después de leerlas.
 
 | Migración | Qué cambia | Bloqueo | Tiempo medido* | `down` |
 |---|---|---|---|---|
 | `1794900000000-OrdersIndexes` (Fase 13) | 3 índices en `orders` | Ninguno: índice en línea (lecturas y escrituras siguen) | 2,3 s en total | Sí, probado |
 | `1795000000000-ProductsUpdatedAt` (Fase 16) | Columna `products.updated_at` | Ninguno: `ALGORITHM=INSTANT` | 0,02 s + 0,02 s del relleno | Sí, probado |
+| `1795100000000-RepriceCatalogUruguay` (Fase 19) | **Datos**, no esquema: precios de los productos de prueba, 2 cupones de prueba y 3 imágenes de relleno | Filas puntuales (unas 100 actualizaciones por clave) | Menos de 1 s | Sí, probado (también sobre una copia de tu base) |
 
 \* Base de prueba con 200.000 pedidos, 5.000 usuarios, 300 productos y 3.000 entradas de auditoría, en MySQL 8.4.13 (Docker en una PC de desarrollo). Detalle abajo.
 
@@ -99,6 +100,47 @@ Se corre con `migration:revert`.
 **Bloqueo esperado.** Ninguno: `ALGORITHM=INSTANT` solo cambia el diccionario de datos, con un bloqueo de metadatos de un instante (0,02 s medido). El relleno es un `UPDATE` con bloqueo de fila sobre los productos editados: 250 filas en 0,02 s.
 
 **`down`.** `ALTER TABLE products DROP COLUMN updated_at, ALGORITHM=INSTANT` (0,02 s). Se pierde la fecha registrada, pero no hay otro dato que dependa de ella.
+
+## 3. RepriceCatalogUruguay: precios uruguayos para los datos de prueba
+
+Lleva tu base de desarrollo a los precios de [precios-uruguay.md](precios-uruguay.md). Solo cambia **datos de los seeds**:
+
+- **Productos `seed-*` y `demo-*`:** `products.base_price` y `product_variants.price`, buscados por slug y SKU. Una clásica pasa de $2.400 a $150.
+- **Cupones `SEED10` y `SEEDFIJO`:** mínimo de $5.000 a $1.500, y descuento de $1.000 a $100.
+- **Las 3 imágenes de relleno de "Clásica con chips":** círculos naranjas lisos guardados como `data:`, que tapaban su ilustración en la tienda (Fase 19, parte 2).
+
+**Seguridad:**
+- **No pisa ediciones:** cada `UPDATE` exige el valor **anterior** exacto del seed. Un precio que cambiaste desde el panel no se toca, ni en `up` ni en `down`. Aplicarla dos veces no hace nada más.
+- **Productos que no existen:** si un producto no está en la base (por ejemplo, sin `seed:demo`), su línea no hace nada.
+- **Imágenes:** solo se borran las que no tienen archivo y tienen exactamente esas URL `data:`. Las fotos subidas desde el panel no se tocan.
+- **Pedidos hechos:** no cambian, porque guardan el precio del momento de la compra.
+
+**Cómo se probó:**
+- e2e en `antua_test` (`test/proposed-migrations.e2e-spec.ts`): `up` reprecia y respeta un precio editado, aplicarla dos veces da lo mismo, y `down` deja todo como estaba.
+- Test unitario (`src/database/proposed-reprice.spec.ts`): los valores nuevos son exactamente los de los seeds.
+- **Sobre una copia de tu base de desarrollo** (dump de `antua-mysql` cargado en otro contenedor): `up` dejó los 13 productos `seed-*` con los precios nuevos, sin las 3 imágenes y con los cupones ajustados, y `down` la dejó idéntica.
+  - El producto inactivo `seed-e2e-mwoeaak32889` ($1.200), que quedó de un e2e viejo, no se toca.
+
+**Además de la migración**, cambiá el envío en `antua-api/.env`. No es la base, así que no lo cambia la migración:
+
+```bash
+SHIPPING_FLAT_RATE=250
+SHIPPING_FREE_FROM=2000
+```
+
+**Comando exacto (desarrollo).** Primero el respaldo, después mover el archivo y aplicar:
+
+```bash
+docker exec antua-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines antua_db' > ~/respaldos/antua_db-antes-de-precios.sql
+cd antua-api
+git mv src/database/proposed/1795100000000-RepriceCatalogUruguay.ts src/database/migrations/
+pnpm migration:show      # tiene que aparecer como pendiente
+pnpm migration:run
+```
+
+**Revertir:** `pnpm migration:revert` (deshace solo esta, que es la última) y volver el archivo a `proposed/`.
+
+**Alternativa sin migración:** `pnpm seed` (y `pnpm seed:demo`, si los cargaste) también deja los precios nuevos, porque los seeds son idempotentes y actualizan por SKU. Pero no tiene `down`, y pisa cualquier precio que hayas cambiado desde el panel en esos productos.
 
 ## Respaldo previo y comando exacto
 

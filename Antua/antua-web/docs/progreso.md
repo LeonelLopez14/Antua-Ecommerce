@@ -1509,3 +1509,105 @@ Rama `feat/fase-18-marca-ilustraciones-3d`, creada desde `feat/fase-16-seguridad
   - Home: 64,30 kB (25,50 gzip).
   - `PackageScene`: 891,89 kB (238,43 gzip), diferido.
 - **Lighthouse Home** (`docs/qa/lighthouse/fase18-despues/`): móvil 90 (LCP 3,1 s, TBT 25 ms) y escritorio 99. Accesibilidad, buenas prácticas y SEO en 100. Lighthouse no tiene GPU, así que mide la composición estática.
+
+## 02/12/2026: Fase 19, precios uruguayos, ilustraciones, paquete transparente y selector (`docs/prompt-fase-19-ajustes-diseno-precios.md`)
+
+Rama `feat/fase-19-ajustes-diseno-precios`, creada desde `main` con la Fase 18 ya incluida (PR #19).
+
+### Línea base
+
+- **Tests:** API con 138 unit y 160 e2e; front con 76 unit.
+- **Bundle (gzip):** `index` 107,21 kB, Home 25,52 kB, `PackageScene` 238,43 kB.
+- **Lighthouse Home:** móvil 91 (LCP 3,1 s, TBT 33 ms) y escritorio 99. Está en `docs/qa/lighthouse/fase19-antes/`.
+- **Precios hoy:**
+  - **Base:** `decimal(10,2)` en pesos.
+  - **Formato:** un solo formateador en el front (`formatPrice`, Intl es-UY, sin decimales).
+  - **Envío:** tarifa fija por entorno (`SHIPPING_FLAT_RATE`), sin zonas ni envío gratis.
+  - **Precios fijos:** en los dos seeds (con distintos factores), en los cupones de prueba, en el entorno de los e2e y en los fixtures del front.
+- **Entorno de prueba:** un contenedor propio, `antua-f19-mysql` (3319). Tu base solo se leyó; para probar la migración se usó una copia (dump).
+
+### 19.1: precios uruguayos
+
+- **Referencias, regla y tabla:** [precios-uruguay.md](precios-uruguay.md), con fuentes, limitaciones y cada producto con su precio anterior y nuevo.
+- **Regla en `antua-api/src/products/pricing.ts`:**
+  - clásica $150, caja de 6 $840 y caja de 12 $1.580;
+  - recargos por categoría con tope ×1,60;
+  - packs con el promedio de lo que incluyen.
+
+  Los dos seeds la usan y un test lo verifica: ningún precio queda fuera de $80–$4.000 y las cajas cuestan menos por unidad que la suelta. La tabla de referencia del pedido no salía de la regla escrita (por ejemplo, $1.600 contra $1.580): se aplicó la regla y quedó anotado.
+- **Cupones de prueba:** `SEED10` con mínimo de $1.500 y `SEEDFIJO` de $100.
+- **Envío:**
+  - $250 (`.env.example`), y gratis desde $2.000 con la variable nueva `SHIPPING_FREE_FROM`;
+  - un único cálculo para el carrito y el pedido (`src/orders/shipping.ts`), con e2e;
+  - el carrito muestra "Gratis" y cuánto falta.
+- **Textos:** Términos y FAQ dicen que los precios incluyen IVA y que hay envío gratis.
+- **Migración propuesta, sin aplicar:** `1795100000000-RepriceCatalogUruguay`, en [migraciones-pendientes.md](migraciones-pendientes.md). Solo toca datos de los seeds y no pisa precios editados. Se probó en `antua_test` y sobre una copia de tu base: `up` y `down` dejan todo como corresponde.
+
+### 19.2: la ilustración de "Clásica con chips"
+
+- **Causa:** el seed le ponía a `seed-clasica-chips` tres imágenes de relleno: SVG `data:` con un círculo naranja liso sobre fondos de color, y la principal es la del fondo verde `#A8B89A`. La tarjeta prioriza la foto, así que mostraba eso.
+- **Arreglo:**
+  - se sacaron del seed, y la migración propuesta las borra de tu base;
+  - el fallback ya no es un círculo: es la galleta genérica (se borró `CookieFallback`);
+  - tests: ningún producto resuelve a la genérica y los seeds no traen imágenes de relleno.
+- **Mejoras de todas las ilustraciones:**
+  - anillo tostado, banda dorada, granulado, chips irregulares de tamaños variados con brillo, brillo suave y sombra de apoyo;
+  - en masas oscuras, los chips llevan contorno;
+  - el círculo decorativo, en oscuro, casi desaparece, y solo va con azulejo.
+
+### 19.3: paquete transparente, sticker y Caveat
+
+- **Bolsa de plástico transparente,** con las galletas apiladas adentro (las mismas que después salen):
+  - transmisión en escritorio y transparencia por opacidad en teléfonos;
+  - baja sola a la versión liviana si los cuadros no alcanzan (`PerformanceMonitor`);
+  - reflejo procedural solo en el plástico;
+  - claro: fondo crema y sombra de apoyo; oscuro: reflejo y luz de contorno.
+- **Logo como sticker,** sin caja de fondo: halo crema y sombra configurables, alfa premultiplicado y mipmaps.
+- **Caveat (`--font-accent`)** para "Galletas caseras": en la Home, el footer, la imagen para redes y el sticker.
+  - Se carga diferida (`lib/accentFont.ts`), porque sus 50 kB bajaban el Lighthouse móvil.
+  - Los correos no la usan: no cargan fuentes web de forma confiable.
+
+### 19.4: selector de galletas
+
+- **Qué es:** al final, anterior y siguiente, miniaturas en un `radiogroup` con flechas, nombre, descripción, precio "desde", "Ver esta galleta" y un anuncio `aria-live`. También se puede arrastrar en horizontal sobre la galleta.
+- **3D:** cada tipo del catálogo tiene su galleta (`cookieTypes.ts`, derivada de su ilustración; un test exige que sean distintas). El cambio dura 550 ms con GSAP; las vecinas quedan precargadas y el resto se libera.
+- **Sin WebGL o con movimiento reducido:** el mismo selector con la ilustración.
+- **Carga:** el catálogo se pide y el selector se dibuja recién cuando hacen falta, con el espacio reservado (sin CLS).
+- **e2e:** botones, teclado, 50 cambios seguidos sin fugas de geometría y fallback sin WebGL.
+
+### Capturas y correcciones
+
+En `docs/capturas/fase-19/` (de `qa/fase19-captures.ts`). Mirándolas se corrigió:
+
+- **Ilustraciones:**
+  - el círculo gris en oscuro;
+  - el contorno de los chips en masas oscuras, que quedó demasiado fuerte y se suavizó;
+  - los círculos decorativos sobre las galletas del SVG en oscuro.
+- **Plástico:**
+  - el velo gris en claro, que venía de la transmisión sobre un canvas transparente y del tone mapping;
+  - la bolsa liviana demasiado opaca en oscuro.
+- **Selector y Home:**
+  - la capa final que se corría al elegir en teléfonos;
+  - la miniatura elegida, que ahora se centra sin mover la página;
+  - el borde de la bolsa en claro, invisible en la composición estática.
+- **Rendimiento:** el plástico con transmisión trababa la escena sin GPU; ahora baja solo a la versión liviana.
+
+### Check final
+
+- **API:** lint y build OK, 152 unit y 162 e2e.
+- **Front:** tipos, lint y build OK, 94 unit.
+- **Playwright** (escritorio, mobile, Firefox y WebKit): 68 pasan, 54 se saltean a propósito y no falla ninguno. Incluye axe sobre la Home animada en claro y oscuro.
+- **Bundle (gzip):**
+  - `index`: 108,07 kB (+0,86).
+  - Home: 27,65 kB (+2,1, por el selector).
+  - `PackageScene`: 241,7 kB (+3,3), diferido.
+- **Lighthouse Home** (`docs/qa/lighthouse/fase19-despues/`):
+  - Móvil: 89 (antes 91), LCP 3,3 s y TBT 23 ms (antes 33).
+  - Escritorio: 99.
+  - CLS 0 y accesibilidad 100.
+  - En la primera medición daba 85 en móvil y 0,063 de CLS en escritorio. Se corrigió:
+    - Caveat diferida;
+    - selector estático con lugar reservado, dibujado al acercarse;
+    - catálogo pedido recién cuando hace falta;
+    - galletas del SVG del paquete con detalle bajo.
+- **`/web-interface-guidelines`:** sobre lo nuevo. Salió `select-none` en la capa de arrastre.
